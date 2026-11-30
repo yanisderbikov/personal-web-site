@@ -2,6 +2,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, ArrowRight, Mail, PenTool, Code2, Rocket, Check } from 'lucide-react'
 import ExperiencePage from './ExperiencePage'
+import AgentsPage from './AgentsPage'
 import './styles.css'
 import './landing.css'
 
@@ -107,9 +108,16 @@ function StudioLanding() {
   )
 }
 
-const isExperience = /^\/experience\/?$/.test(window.location.pathname)
-document.title = isExperience ? 'Experience — Ian Derbikov' : 'Ian Derbikov — Design. Develop. Deploy.'
-document.querySelector('meta[name="description"]')?.setAttribute('content', isExperience ? 'Experience, projects, and engineering background of Ian Derbikov.' : 'Design. Develop. Deploy. Custom software built directly with Ian Derbikov. Email your idea for a free MVP prototype in 3 days.')
+const path = window.location.pathname
+const isExperience = /^\/experience\/?$/.test(path)
+const isAgents = /^\/agents\/?$/.test(path)
+const meta = isAgents
+  ? ['Keyfolio — White-label listing pages & CRM for real estate agents', 'Send every home on your own domain. No portal ads, no competing agents — and see exactly who viewed what. $50/month.']
+  : isExperience
+    ? ['Experience — Ian Derbikov', 'Experience, projects, and engineering background of Ian Derbikov.']
+    : ['Ian Derbikov — Design. Develop. Deploy.', 'Design. Develop. Deploy. Custom software built directly with Ian Derbikov. Email your idea for a free MVP prototype in 3 days.']
+document.title = meta[0]
+document.querySelector('meta[name="description"]')?.setAttribute('content', meta[1])
 createRoot(document.getElementById('root')).render(
-  <React.StrictMode>{isExperience ? <ExperiencePage /> : <StudioLanding />}</React.StrictMode>
+  <React.StrictMode>{isAgents ? <AgentsPage /> : isExperience ? <ExperiencePage /> : <StudioLanding />}</React.StrictMode>
 )
