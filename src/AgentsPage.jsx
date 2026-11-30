@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, ArrowUpRight, Bath, BedDouble, Bell, CalendarCheck, Check, ChevronDown,
-  Clock, Download, Ellipsis, Eye, EyeOff, FileSignature, Flame, Globe, Heart, Lock,
-  Mail, MapPin, MessageCircle, Palette, Phone, QrCode, Ruler, Send, Share2, ShieldCheck,
-  Sparkles, UserX, X, Zap,
+  Ellipsis, Eye, Flame, Heart, Lock, Mail, MapPin, MessageCircle, Phone, QrCode, Ruler,
+  Send, Share2, ShieldCheck, UserX, X, Zap,
 } from 'lucide-react'
+import { variants, variantSteps, sharedCopy, PRICE } from './agentVariants'
+import { initMetrika, goal } from './analytics'
 import './agents.css'
 
 /* ---------- data ---------- */
@@ -13,14 +14,12 @@ import './agents.css'
 const u = (id, w = 1200) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`
 
 const OWNER_EMAIL = 'ian@derbikov.com'
-const PRICE = 50
 
 const agent = {
   name: 'Sarah Mitchell',
   title: 'Luxury Homes · Miami, FL',
   domain: 'homes.sarahmitchell.com',
   photo: u('1573496359142-b8d87734a5a2', 400),
-  phone: '(305) 555-0142',
 }
 
 const listings = [
@@ -58,24 +57,6 @@ const listings = [
 
 const money = (n) => '$' + n.toLocaleString('en-US')
 
-const pains = [
-  { icon: UserX, title: 'You send a portal link. They meet other agents.', text: 'Portal listing pages are built to sell leads. Your buyer taps “Contact agent” — and it isn’t you.' },
-  { icon: EyeOff, title: 'You have no idea if they even opened it.', text: 'Sent five homes on Tuesday. Silence. Did they look? Which one did they love? You’re guessing when to call.' },
-  { icon: Clock, title: 'Your hot lead went quiet months ago.', text: 'They’re back browsing tonight — on someone else’s site. Nobody tells you they’re ready again.' },
-  { icon: Building2Icon, title: 'Your website belongs to your brokerage.', text: 'Switch brokerages and your URL, your pages and your reviews stay behind. You start from zero.' },
-  { icon: FileSignature, title: 'Buyers now sign before they tour.', text: 'Since the 2024 NAR settlement, buyer agreements come first. Your first impression has to earn the signature.' },
-  { icon: Sparkles, title: 'Premium service. Generic wrapper.', text: 'You sell multi-million homes through clunky MLS emails and logins. Clients judge the wrapper first.' },
-]
-
-function Building2Icon(props) {
-  // tiny inline brokerage icon so we don’t depend on a renamed lucide export
-  return (
-    <svg width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={props.strokeWidth || 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" /><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" /><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" /><path d="M10 6h4M10 10h4M10 14h4M10 18h4" />
-    </svg>
-  )
-}
-
 const leads = [
   {
     name: 'Mathias Falk', photo: u('1507003211169-0a1dd7228f2d', 200), active: 'Last active 6 months ago',
@@ -92,21 +73,15 @@ const leads = [
   },
 ]
 
-const faqs = [
-  ['Will my clients ever see your brand?', 'No. Pages live on your domain, carry your name, photo, colors and phone number. There is no “powered by” badge, no app to download and no login for your clients.'],
-  ['Do I need my own domain?', 'Use one you already own (we connect it, SSL included) or we help you register one like homes.yourname.com during setup.'],
-  ['Can I share homes that aren’t my listings?', 'Yes — present any home you’re working on with a buyer. We help you stay within your MLS display rules.'],
-  ['When do I pay?', `Reserving a founding spot is free. You pay $${PRICE}/month only once your site is live, and you can cancel anytime.`],
-  ['Does it work with my CRM?', 'Leads export anytime. Tell us which CRM you use when you reserve — founding agents decide which integrations we build first.'],
-  ['What if I switch brokerages?', 'Nothing changes for your clients. The domain, the pages and the lead history are yours, not your brokerage’s.'],
-]
+// "**bold**" inside copy strings
+const rich = (s) => s.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
 
 /* ---------- small pieces ---------- */
 
-function Logo({ light }) {
+function Logo({ v, light }) {
   return (
-    <a className={`kf-logo ${light ? 'is-light' : ''}`} href="/agents" aria-label="Keyfolio home">
-      <span className="kf-logo-mark"><KeyMark /></span>Keyfolio
+    <a className={`kf-logo ${light ? 'is-light' : ''}`} href={`/agents/${v.id}`} aria-label={`${v.name} home`}>
+      <span className="kf-logo-mark"><KeyMark /></span>{v.name}
     </a>
   )
 }
@@ -146,6 +121,16 @@ function LeadCard({ lead, compact, live }) {
   )
 }
 
+function Head({ s, left, dark }) {
+  return (
+    <div className={`kf-head ${left ? 'is-left' : ''}`} data-reveal>
+      <p className="kf-kicker">{s.kicker}</p>
+      <h2>{s.title}<br /><em>{s.em}</em></h2>
+      {s.text && <p>{s.text}</p>}
+    </div>
+  )
+}
+
 function useReveal() {
   useEffect(() => {
     const els = document.querySelectorAll('.kf [data-reveal]')
@@ -160,7 +145,7 @@ function useReveal() {
 
 /* ---------- interactive demo ---------- */
 
-function Demo() {
+function Demo({ v }) {
   const [idx, setIdx] = useState(0)
   const [photo, setPhoto] = useState(0)
   const [views, setViews] = useState([{ i: 0, t: 'just now' }])
@@ -170,12 +155,13 @@ function Demo() {
   const l = listings[idx]
 
   const open = (i) => {
+    goal('demo_click', { variant: v.id, action: 'open_home' })
     setIdx(i); setPhoto(0); setSaved(false); setAsked(false)
-    setViews((v) => [{ i, t: 'just now' }, ...v.map((x) => ({ ...x, t: x.t === 'just now' ? '1 min ago' : x.t }))].slice(0, 6))
+    setViews((prev) => [{ i, t: 'just now' }, ...prev.map((x) => ({ ...x, t: x.t === 'just now' ? '1 min ago' : x.t }))].slice(0, 6))
     scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const viewedCount = new Set(views.map((v) => v.i)).size
+  const viewedCount = new Set(views.map((x) => x.i)).size
   const score = Math.min(97, 52 + viewedCount * 8 + (saved ? 7 : 0) + (asked ? 12 : 0))
   const d = 0.012
   const map = `https://www.openstreetmap.org/export/embed.html?bbox=${l.lon - d},${l.lat - d * 0.7},${l.lon + d},${l.lat + d * 0.7}&layer=mapnik&marker=${l.lat},${l.lon}`
@@ -199,7 +185,7 @@ function Demo() {
           <div className="kf-gallery">
             <img src={u(l.photos[photo], 1400)} alt={l.name} key={l.photos[photo]} />
             <span className="kf-status">{l.status}</span>
-            <button className={`kf-save ${saved ? 'is-on' : ''}`} onClick={() => setSaved(!saved)} aria-label="Save home"><Heart size={16} /></button>
+            <button className={`kf-save ${saved ? 'is-on' : ''}`} onClick={() => { setSaved(!saved); goal('demo_click', { variant: v.id, action: 'save' }) }} aria-label="Save home"><Heart size={16} /></button>
             <div className="kf-thumbs">
               {l.photos.map((p, i) => (
                 <button key={p + i} className={i === photo ? 'is-on' : ''} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}>
@@ -219,7 +205,7 @@ function Demo() {
               </div>
               <p className="kf-site-desc">{l.desc}</p>
               <p className="kf-site-note">“I walked this one Tuesday — the light in the living room at 5pm is unreal. Happy to show you this week.” <span>— Sarah</span></p>
-              <button className={`kf-site-cta ${asked ? 'is-done' : ''}`} onClick={() => setAsked(true)}>
+              <button className={`kf-site-cta ${asked ? 'is-done' : ''}`} onClick={() => { setAsked(true); goal('demo_click', { variant: v.id, action: 'showing' }) }}>
                 {asked ? <><Check size={16} /> Sarah will text you within the hour</> : <><CalendarCheck size={16} /> Schedule a private showing</>}
               </button>
             </div>
@@ -250,15 +236,15 @@ function Demo() {
         <p className="kf-agent-view-label"><span className="kf-dot" /> Meanwhile, on Sarah’s phone</p>
         <LeadCard live lead={{
           name: 'You (demo visitor)', photo: u('1500648767791-00dcc994a43e', 200), active: 'Viewing now',
-          score, grade: score >= 75 ? 'Excellent' : 'Good', badge: asked ? 'Wants a showing' : viewedCount > 2 ? 'Actively shopping' : 'New lead',
+          score, grade: score >= 75 ? 'Excellent' : 'Good', badge: asked ? 'Wants a showing' : viewedCount > 2 ? 'Actively shopping' : 'New buyer',
           tags: [`${viewedCount} home${viewedCount > 1 ? 's' : ''} viewed`, saved ? 'Saved a home' : 'Miami'],
         }} />
         <ul className="kf-feed">
           {asked && <li className="is-hot"><Flame size={14} /> Requested a showing · <b>{l.name}</b></li>}
           {saved && <li><Heart size={14} /> Saved · <b>{l.name}</b></li>}
-          {views.map((v, i) => <li key={i}><Eye size={14} /> Viewed <b>{listings[v.i].name}</b> · {v.t}</li>)}
+          {views.map((x, i) => <li key={i}><Eye size={14} /> Viewed <b>{listings[x.i].name}</b> · {x.t}</li>)}
         </ul>
-        <p className="kf-agent-view-hint">Click other homes, photos, the heart or “Schedule” — watch the lead score move.</p>
+        <p className="kf-agent-view-hint">Click other homes, photos, the heart or “Schedule” — watch the score move. Sarah typed none of this.</p>
       </aside>
     </div>
   )
@@ -266,38 +252,21 @@ function Demo() {
 
 /* ---------- infographic ---------- */
 
-function LeakGraphic() {
+function LeakGraphic({ leak }) {
+  const lane = (kind, [label, steps, end]) => (
+    <div className={`kf-lane is-${kind}`}>
+      <p className="kf-lane-label">{kind === 'bad' ? <X size={14} /> : <Check size={14} />} {label}</p>
+      <ol>{steps.map((s, i) => <li key={s}><span>{i + 1}</span>{s}</li>)}</ol>
+      <div className="kf-lane-end">{kind === 'bad' ? <UserX size={18} /> : <Zap size={18} />} {end}</div>
+    </div>
+  )
   return (
     <div className="kf-leak" data-reveal>
-      <div className="kf-lane is-bad">
-        <p className="kf-lane-label"><X size={14} /> You send a portal link</p>
-        <ol>
-          <li><span>1</span>Client opens a portal page</li>
-          <li><span>2</span>Sees “Contact agent” — three other faces</li>
-          <li><span>3</span>“Similar homes” from other brokers</li>
-          <li><span>4</span>Taps the fastest responder</li>
-        </ol>
-        <div className="kf-lane-end"><UserX size={18} /> Lead lost. You never knew they looked.</div>
-      </div>
+      {lane('bad', leak.bad)}
       <div className="kf-leak-mid" aria-hidden="true"><span>vs</span></div>
-      <div className="kf-lane is-good">
-        <p className="kf-lane-label"><Check size={14} /> You send your Keyfolio link</p>
-        <ol>
-          <li><span>1</span>Client opens <b>homes.yourname.com</b></li>
-          <li><span>2</span>Sees only you — your photo, your number</li>
-          <li><span>3</span>Browses <b>your</b> other homes</li>
-          <li><span>4</span>You get “Viewing now · 3rd visit”</li>
-        </ol>
-        <div className="kf-lane-end"><Zap size={18} /> You call first. The client stays yours.</div>
-      </div>
-
+      {lane('good', leak.good)}
       <div className="kf-meters">
-        {[
-          ['Other agents on the page', 'Portal: 3+', 'Keyfolio: 0', 100, 0],
-          ['Your listings shown next', 'Portal: none', 'Keyfolio: all of them', 6, 100],
-          ['What you know after sending', 'Portal: nothing', 'Keyfolio: every view, every save', 4, 100],
-          ['Brand your client remembers', 'Portal: the portal', 'Keyfolio: you', 10, 100],
-        ].map(([label, a, b, pa, pb]) => (
+        {leak.meters.map(([label, a, b, pa, pb]) => (
           <div className="kf-meter" key={label}>
             <p>{label}</p>
             <div className="kf-bar is-bad"><i style={{ '--w': pa + '%' }} /><span>{a}</span></div>
@@ -311,16 +280,17 @@ function LeakGraphic() {
 
 /* ---------- signup ---------- */
 
-function Reserve() {
-  const [form, setForm] = useState({ name: '', email: '', market: '', crm: '' })
+function Reserve({ v }) {
+  const [form, setForm] = useState({ name: '', email: '', market: '', tool: '' })
   const [sent, setSent] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
   const submit = (e) => {
     e.preventDefault()
-    const subject = encodeURIComponent(`Keyfolio founding spot — $${PRICE}/mo`)
+    goal('form_submit', { variant: v.id })
+    const subject = encodeURIComponent(`${v.name} founding spot — $${PRICE}/mo`)
     const body = encodeURIComponent(
-      `Hi,\n\nI'd like to reserve a Keyfolio founding spot at $${PRICE}/month.\n\nName: ${form.name}\nEmail: ${form.email}\nMarket / city: ${form.market}\nCRM I use today: ${form.crm || '—'}\n\nThanks!`,
+      `Hi,\n\nI'd like to reserve a ${v.name} spot at $${PRICE}/month.\n\nName: ${form.name}\nEmail: ${form.email}\nMarket / city: ${form.market}\nHow I send homes to buyers today: ${form.tool || '—'}\n\nThanks!`,
     )
     window.location.href = `mailto:${OWNER_EMAIL}?subject=${subject}&body=${body}`
     setSent(true)
@@ -339,8 +309,8 @@ function Reserve() {
           <label>Full name<input required value={form.name} onChange={set('name')} placeholder="Sarah Mitchell" autoComplete="name" /></label>
           <label>Work email<input required type="email" value={form.email} onChange={set('email')} placeholder="sarah@yourbrokerage.com" autoComplete="email" /></label>
           <label>Your market<input required value={form.market} onChange={set('market')} placeholder="Miami, FL" /></label>
-          <label>CRM you use today <em>(optional)</em><input value={form.crm} onChange={set('crm')} placeholder="Follow Up Boss, spreadsheet, none…" /></label>
-          <button className="kf-btn kf-btn-gold" type="submit">Reserve my founding spot <ArrowRight size={18} /></button>
+          <label>How do you send homes to buyers today? <em>(optional)</em><input value={form.tool} onChange={set('tool')} placeholder="Zillow links, MLS emails, PDFs…" /></label>
+          <button className="kf-btn kf-btn-gold" type="submit">Reserve my spot <ArrowRight size={18} /></button>
           <p className="kf-form-note"><ShieldCheck size={14} /> Free to reserve. Billed only when your site is live.</p>
         </>
       )}
@@ -350,28 +320,33 @@ function Reserve() {
 
 /* ---------- page ---------- */
 
-export default function AgentsPage() {
+export default function AgentsPage({ variant = 'keyfolio' }) {
+  const v = variants[variant] || variants.keyfolio
   useReveal()
   const [faq, setFaq] = useState(0)
+  const faqs = [sharedCopy.notSoftware(v.name), ...sharedCopy.faqs(v.name, PRICE)]
 
   useEffect(() => {
+    initMetrika()
     const prev = document.body.style.background
-    document.body.style.background = '#f5f1ea'
+    document.body.style.background = getComputedStyle(document.querySelector('.kf')).getPropertyValue('--bg')
     return () => { document.body.style.background = prev }
   }, [])
 
+  const cta = (where) => () => goal('cta_click', { variant: v.id, where })
+
   return (
-    <div className="kf">
+    <div className={`kf ${v.theme}`}>
       <header className="kf-nav">
         <div className="kf-wrap kf-nav-inner">
-          <Logo />
+          <Logo v={v} />
           <nav aria-label="Main">
             <a href="#problem">Why agents switch</a>
             <a href="#demo">Live demo</a>
-            <a href="#leads">Lead tracking</a>
+            <a href="#leads">How you’ll know</a>
             <a href="#pricing">Pricing</a>
           </nav>
-          <a className="kf-btn kf-btn-dark kf-btn-sm" href="#pricing">Get early access</a>
+          <a className="kf-btn kf-btn-dark kf-btn-sm" href="#pricing" onClick={cta('nav')}>Get early access</a>
         </div>
       </header>
 
@@ -380,18 +355,14 @@ export default function AgentsPage() {
         <section className="kf-hero">
           <div className="kf-wrap kf-hero-grid">
             <div className="kf-hero-copy">
-              <p className="kf-eyebrow"><span className="kf-dot" /> White-label listing pages + CRM for real estate agents</p>
-              <h1>Send a link that keeps the client <em>yours.</em></h1>
-              <p className="kf-lede">Every home you share opens on <b>your own domain</b> — your photo, your listings, your number. No portal ads. No competing agents. And you see exactly who opened it, what they loved, and when to call.</p>
+              <p className="kf-eyebrow"><span className="kf-dot" /> {v.eyebrow}</p>
+              <h1>{v.h1[0]}<em>{v.h1[1]}</em></h1>
+              <p className="kf-lede">{rich(v.lede)}</p>
               <div className="kf-hero-cta">
-                <a className="kf-btn kf-btn-gold" href="#pricing">Claim a founding spot — ${PRICE}/mo <ArrowRight size={18} /></a>
-                <a className="kf-btn kf-btn-ghost" href="#demo">Try the live demo</a>
+                <a className="kf-btn kf-btn-gold" href="#pricing" onClick={cta('hero')}>{v.cta} — ${PRICE}/mo <ArrowRight size={18} /></a>
+                <a className="kf-btn kf-btn-ghost" href="#demo" onClick={cta('hero_demo')}>Try the live demo</a>
               </div>
-              <ul className="kf-hero-proof">
-                <li><Check size={15} /> Live in 10 minutes</li>
-                <li><Check size={15} /> Your domain, zero trace of us</li>
-                <li><Check size={15} /> Cancel anytime</li>
-              </ul>
+              <ul className="kf-hero-proof">{v.proof.map((p) => <li key={p}><Check size={15} /> {p}</li>)}</ul>
             </div>
 
             <div className="kf-hero-visual" aria-hidden="true">
@@ -428,13 +399,9 @@ export default function AgentsPage() {
         {/* PROBLEMS */}
         <section className="kf-section" id="problem">
           <div className="kf-wrap">
-            <div className="kf-head" data-reveal>
-              <p className="kf-kicker">01 · Sound familiar?</p>
-              <h2>You find the home.<br /><em>Someone else gets the client.</em></h2>
-              <p>Agents don’t lose buyers because they’re bad at their job. They lose them in the gap between sending a link and making the next call.</p>
-            </div>
+            <Head s={v.pains} />
             <div className="kf-pains">
-              {pains.map(({ icon: Icon, title, text }, i) => (
+              {v.pains.items.map(([Icon, title, text], i) => (
                 <article key={title} data-reveal style={{ '--d': `${i * 60}ms` }}>
                   <Icon size={24} strokeWidth={1.6} />
                   <h3>{title}</h3>
@@ -448,39 +415,27 @@ export default function AgentsPage() {
         {/* INFOGRAPHIC */}
         <section className="kf-section kf-dark">
           <div className="kf-wrap">
-            <div className="kf-head" data-reveal>
-              <p className="kf-kicker">02 · Where your lead actually goes</p>
-              <h2>Same home. Same client.<br /><em>Two very different endings.</em></h2>
-            </div>
-            <LeakGraphic />
+            <Head s={v.leak} />
+            <LeakGraphic leak={v.leak} />
           </div>
         </section>
 
         {/* DEMO */}
         <section className="kf-section" id="demo">
           <div className="kf-wrap">
-            <div className="kf-head" data-reveal>
-              <p className="kf-kicker">03 · Live demo — go ahead, click around</p>
-              <h2>This is what your client sees.<br /><em>And this is what you see.</em></h2>
-              <p>Photos, location, your personal note and your other homes — in one link on your domain. Every click lands in your lead feed.</p>
-            </div>
-            <Demo />
+            <Head s={v.demo} />
+            <Demo v={v} />
             <p className="kf-demo-foot">Sample agent and homes for illustration. Photos: <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. Map: © OpenStreetMap contributors.</p>
           </div>
         </section>
 
-        {/* LEADS */}
+        {/* WHO'S INTERESTED (no "CRM" talk) */}
         <section className="kf-section kf-sand" id="leads">
           <div className="kf-wrap kf-leads-grid">
-            <div className="kf-head is-left" data-reveal>
-              <p className="kf-kicker">04 · Built-in CRM</p>
-              <h2>Know who’s hot <em>before they call someone else.</em></h2>
-              <p>Each person you send a link to becomes a lead card. Keyfolio scores them by what they actually do — and pings you the moment a quiet client comes back.</p>
-              <ul className="kf-ticks">
-                <li><Eye size={18} /><span><b>Who viewed what</b> — every home, every return visit, time on page.</span></li>
-                <li><Bell size={18} /><span><b>Wake-up alerts</b> — “Mathias opened your link again after 6 months.”</span></li>
-                <li><Flame size={18} /><span><b>Lead score</b> — so you call the 84 before the 40.</span></li>
-                <li><Phone size={18} /><span><b>One-tap Call · Text · Email</b> straight from the card.</span></li>
+            <div>
+              <Head s={v.leads} left />
+              <ul className="kf-ticks" data-reveal>
+                {v.leads.ticks.map(([Icon, b, t]) => <li key={b}><Icon size={18} /><span><b>{b}</b> — {t}</span></li>)}
               </ul>
             </div>
             <div className="kf-leads-stack" data-reveal>
@@ -492,17 +447,9 @@ export default function AgentsPage() {
         {/* HOW */}
         <section className="kf-section">
           <div className="kf-wrap">
-            <div className="kf-head" data-reveal>
-              <p className="kf-kicker">05 · How it works</p>
-              <h2>Live tonight. <em>Not next quarter.</em></h2>
-            </div>
+            <Head s={v.steps} />
             <div className="kf-steps">
-              {[
-                [Globe, 'Connect your domain', 'Use homes.yourname.com or any domain you own. We handle DNS and SSL.'],
-                [Sparkles, 'Add your homes', 'Upload photos and the address. We draft the description — you add your personal note.'],
-                [Share2, 'Share one link', 'Text it, email it, put it in your bio or on the yard sign. Clients browse all your homes from it.'],
-                [Zap, 'Follow up on time', 'Get pinged when someone views, saves or comes back. Call while they’re still looking.'],
-              ].map(([Icon, t, d], i) => (
+              {variantSteps.map(([Icon, t, d], i) => (
                 <article key={t} data-reveal style={{ '--d': `${i * 80}ms` }}>
                   <span className="kf-step-n">0{i + 1}</span>
                   <Icon size={22} strokeWidth={1.6} />
@@ -517,31 +464,15 @@ export default function AgentsPage() {
         {/* WHITE LABEL + COMPARE */}
         <section className="kf-section kf-dark">
           <div className="kf-wrap">
-            <div className="kf-head" data-reveal>
-              <p className="kf-kicker">06 · 100% white label</p>
-              <h2>Your brand. <em>Zero trace of us.</em></h2>
-              <p>Your clients will never see the word Keyfolio. Not in the URL, not in the footer, not in an email.</p>
-            </div>
+            <Head s={v.wl} />
             <div className="kf-wl" data-reveal>
-              {[
-                [Globe, 'Your custom domain'], [Palette, 'Your logo, colors & photo'], [EyeOff, 'No “powered by” badge'],
-                [Phone, 'Your number on every page'], [Download, 'Export your leads anytime'], [ShieldCheck, 'Leaves with you, not your brokerage'],
-              ].map(([Icon, t]) => <div key={t}><Icon size={20} strokeWidth={1.6} /> {t}</div>)}
+              {sharedCopy.whiteLabel(v.name).map(([Icon, t]) => <div key={t}><Icon size={20} strokeWidth={1.6} /> {t}</div>)}
             </div>
-
             <div className="kf-table-wrap" data-reveal>
               <table className="kf-table">
-                <thead><tr><th></th><th>Portal link</th><th>Brokerage site</th><th className="is-us">Keyfolio</th></tr></thead>
+                <thead><tr><th></th><th>Portal link</th><th>Brokerage site</th><th className="is-us">{v.name}</th></tr></thead>
                 <tbody>
-                  {[
-                    ['Only your contact info on the page', 0, 1, 2],
-                    ['Your own domain', 0, 0, 2],
-                    ['Shows your other homes, not competitors’', 0, 1, 2],
-                    ['See who opened what — and when', 0, 1, 2],
-                    ['Stays yours if you switch brokerages', 0, 0, 2],
-                    ['Time to set up', 'Instant', 'Weeks', '10 minutes'],
-                    ['Cost', 'Free (you pay in leads)', 'Varies', `$${PRICE}/mo`],
-                  ].map(([row, ...cells]) => (
+                  {sharedCopy.compare(PRICE).map(([row, ...cells]) => (
                     <tr key={row}>
                       <td>{row}</td>
                       {cells.map((c, i) => (
@@ -566,14 +497,14 @@ export default function AgentsPage() {
               <div className="kf-price"><span>$</span>{PRICE}<small>/month</small></div>
               <p className="kf-price-sub">One plan. Everything included. Less than one lunch with a client.</p>
               <ul>
-                {['Personal listing site on your domain', 'Unlimited homes & share links', 'Lead cards, scores & view tracking', 'Real-time “viewing now” alerts', 'Your branding, zero trace of us', 'Lead export, cancel anytime'].map((f) => <li key={f}><Check size={16} /> {f}</li>)}
+                {['Your own website for every home', 'Unlimited homes & links', 'See who opened what, and when', 'Phone alerts when buyers come back', 'Your brand only — zero trace of us', 'Nothing to learn, cancel anytime'].map((f) => <li key={f}><Check size={16} /> {f}</li>)}
               </ul>
-              <p className="kf-price-math"><Zap size={15} /> One saved client on a $1M sale ≈ $25,000+ in commission. That’s 40+ years of Keyfolio.</p>
+              <p className="kf-price-math"><Zap size={15} /> One saved client on a $1M sale ≈ $25,000+ in commission. That’s 40+ years of {v.name}.</p>
             </div>
             <div className="kf-reserve" data-reveal>
               <h3>Reserve your founding spot</h3>
               <p>We’re onboarding a small group of agents first. Founding agents keep the ${PRICE}/mo price and shape what we build next.</p>
-              <Reserve />
+              <Reserve v={v} />
             </div>
           </div>
         </section>
@@ -581,10 +512,7 @@ export default function AgentsPage() {
         {/* FAQ */}
         <section className="kf-section kf-sand">
           <div className="kf-wrap kf-faq-grid">
-            <div className="kf-head is-left" data-reveal>
-              <p className="kf-kicker">08 · Questions</p>
-              <h2>Good questions <em>agents ask.</em></h2>
-            </div>
+            <Head s={{ kicker: '08 · Questions', title: 'Good questions', em: 'agents ask.' }} left />
             <div className="kf-faq">
               {faqs.map(([q, a], i) => (
                 <div className={`kf-faq-item ${faq === i ? 'is-open' : ''}`} key={q}>
@@ -599,8 +527,8 @@ export default function AgentsPage() {
         {/* FINAL */}
         <section className="kf-final">
           <div className="kf-wrap">
-            <h2>Stop sending clients<br /><em>to someone else’s website.</em></h2>
-            <a className="kf-btn kf-btn-gold" href="#pricing">Claim a founding spot — ${PRICE}/mo <ArrowUpRight size={18} /></a>
+            <h2>{v.final[0]}<br /><em>{v.final[1]}</em></h2>
+            <a className="kf-btn kf-btn-gold" href="#pricing" onClick={cta('final')}>{v.cta} — ${PRICE}/mo <ArrowUpRight size={18} /></a>
             <p>Free to reserve · Billed only when your site is live</p>
           </div>
         </section>
@@ -608,11 +536,13 @@ export default function AgentsPage() {
 
       <footer className="kf-foot">
         <div className="kf-wrap kf-foot-inner">
-          <Logo light />
-          <p>© {new Date().getFullYear()} Keyfolio · Early access · Built by <a href="/">Ian Derbikov</a></p>
+          <Logo v={v} light />
+          <p>© {new Date().getFullYear()} {v.name} · Early access · Built by <a href="/">Ian Derbikov</a></p>
           <a href={`mailto:${OWNER_EMAIL}`}>{OWNER_EMAIL}</a>
         </div>
       </footer>
     </div>
   )
 }
+
+export { variants }
