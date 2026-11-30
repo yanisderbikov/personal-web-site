@@ -55,8 +55,7 @@
 /* hero */
 .kf-hero { padding: 72px 0 96px; }
 .kf-hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
-.kf-eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; letter-spacing: .02em; }
-.kf h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1; margin: 26px 0 24px; }
+.kf h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1; margin: 0 0 24px; }
 .kf-lede { font-size: 19px; color: var(--ink-2); max-width: 560px; }
 .kf-lede b { color: var(--ink); font-weight: 600; }
 .kf-hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }

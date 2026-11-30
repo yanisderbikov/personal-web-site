@@ -233,7 +233,7 @@ function Demo({ v }) {
       </div>
 
       <aside className="kf-agent-view">
-        <p className="kf-agent-view-label"><span className="kf-dot" /> Meanwhile, on Sarah’s phone</p>
+        <p className="kf-agent-view-label">Meanwhile, on Sarah’s phone</p>
         <LeadCard live lead={{
           name: 'You (demo visitor)', photo: u('1500648767791-00dcc994a43e', 200), active: 'Viewing now',
           score, grade: score >= 75 ? 'Excellent' : 'Good', badge: asked ? 'Wants a showing' : viewedCount > 2 ? 'Actively shopping' : 'New buyer',
@@ -355,7 +355,6 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
         <section className="kf-hero">
           <div className="kf-wrap kf-hero-grid">
             <div className="kf-hero-copy">
-              <p className="kf-eyebrow"><span className="kf-dot" /> {v.eyebrow}</p>
               <h1>{v.h1[0]}<em>{v.h1[1]}</em></h1>
               <p className="kf-lede">{rich(v.lede)}</p>
               <div className="kf-hero-cta">
