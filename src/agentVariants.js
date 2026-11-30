@@ -44,7 +44,7 @@ export const variants = {
     lede: 'Every home you share opens on **your own website** — your photo, your homes, your number. No portal ads. No competing agents. And your phone tells you who looked, what they loved, and when to call.',
     cta: 'Claim a founding spot', proof: ['Live in 10 minutes', 'Nothing to learn', 'Cancel anytime'],
     pains: {
-      kicker: '01 · Sound familiar?', title: 'You find the home.', em: 'Someone else gets the client.',
+      title: 'You find the home.', em: 'Someone else gets the client.',
       text: 'Agents don’t lose buyers because they’re bad at their job. They lose them in the gap between sending a link and making the next call.',
       items: [
         [UserX, 'You send a Zillow link. They meet other agents.', 'Portal pages are built to sell buyers to agents. Your client taps “Contact agent” — and it isn’t you.'],
@@ -56,7 +56,7 @@ export const variants = {
       ],
     },
     leak: {
-      kicker: '02 · Where your buyer actually goes', title: 'Same home. Same client.', em: 'Two very different endings.',
+      title: 'Same home. Same client.', em: 'Two very different endings.',
       bad: ['You send a portal link', ['Client opens a portal page', 'Sees “Contact agent” — three other faces', '“Similar homes” from other brokers', 'Taps the fastest responder'], 'Client lost. You never knew they looked.'],
       good: ['You send your Keyfolio link', ['Client opens homes.yourname.com', 'Sees only you — your photo, your number', 'Browses your other homes', 'Your phone: “Viewing now · 3rd visit”'], 'You call first. The client stays yours.'],
       meters: [
@@ -66,9 +66,9 @@ export const variants = {
         ['Name your client remembers', 'Portal: the portal', 'Keyfolio: yours', 10, 100],
       ],
     },
-    demo: { kicker: '03 · Live demo — go ahead, click around', title: 'This is what your client sees.', em: 'And this is what you see.', text: 'Photos, location, your personal note and your other homes — in one link on your own website. Every click shows up on your phone.' },
+    demo: { title: 'This is what your client sees.', em: 'And this is what you see.', text: 'Photos, location, your personal note and your other homes — in one link on your own website. Every click shows up on your phone.' },
     leads: {
-      kicker: '04 · Nothing to fill in', title: 'You just send links.', em: 'It tells you who to call.',
+      title: 'You just send links.', em: 'It tells you who to call.',
       text: 'No software to learn, no contacts to type in. Everyone who opens your link shows up on your phone as a card — with the homes they looked at and how interested they are.',
       ticks: [
         [Eye, 'Who looked at what', 'every home, every return visit.'],
@@ -77,8 +77,8 @@ export const variants = {
         [Phone, 'One tap to call or text', 'straight from the card.'],
       ],
     },
-    steps: { kicker: '05 · How it works', title: 'Live tonight.', em: 'Not next quarter.' },
-    wl: { kicker: '06 · 100% your brand', title: 'Your brand.', em: 'Zero trace of us.', text: 'Your clients will never see the word Keyfolio. Not in the address, not on the page, not in a message.' },
+    steps: { title: 'Live tonight.', em: 'Not next quarter.' },
+    wl: { title: 'Your brand.', em: 'Zero trace of us.', text: 'Your clients will never see the word Keyfolio. Not in the address, not on the page, not in a message.' },
     final: ['Stop sending clients', 'to someone else’s website.'],
   },
 
@@ -91,7 +91,7 @@ export const variants = {
     lede: 'Send homes from **your own website**. When a buyer opens one, comes back for a third look, or saves it — your phone buzzes. Call while they’re still looking, not a week later.',
     cta: 'Get early access', proof: ['Works with the texts you already send', 'No app for your clients', 'Cancel anytime'],
     pains: {
-      kicker: '01 · The follow-up guessing game', title: 'Most deals aren’t lost.', em: 'They’re called too late.',
+      title: 'Most deals aren’t lost.', em: 'They’re called too late.',
       text: 'You send homes, then you wait. Call too early and you’re pushy. Call too late and they’ve toured with someone else.',
       items: [
         [EyeOff, 'You send a link into the void.', 'No reply. Did they open it? Did they hate it? Did they forward it to their spouse? You have no idea.'],
@@ -103,7 +103,7 @@ export const variants = {
       ],
     },
     leak: {
-      kicker: '02 · Two Tuesdays', title: 'Same buyer. Same homes.', em: 'Different timing.',
+      title: 'Same buyer. Same homes.', em: 'Different timing.',
       bad: ['Without HomeSignal', ['You text three homes on Tuesday', 'Silence until Friday', 'You send “just checking in”', 'They toured with another agent Thursday'], 'You found out too late.'],
       good: ['With HomeSignal', ['You text three homes on Tuesday', 'Wed 9:14pm: “Opened The Bayview — 3rd visit”', 'You text: “Want to see it tomorrow?”', 'Showing booked Thursday'], 'You called at the right moment.'],
       meters: [
@@ -113,9 +113,9 @@ export const variants = {
         ['Time spent guessing who to call', 'Without: hours a week', 'With: none', 90, 5],
       ],
     },
-    demo: { kicker: '03 · Try it — you’re the buyer now', title: 'Click a home.', em: 'Watch the agent’s phone light up.', text: 'This is a real link from a sample agent. Look around, save a home, ask for a showing — every action appears on the right.' },
+    demo: { title: 'Click a home.', em: 'Watch the agent’s phone light up.', text: 'This is a real link from a sample agent. Look around, save a home, ask for a showing — every action appears on the right.' },
     leads: {
-      kicker: '04 · Your morning list, written for you', title: 'Not a program.', em: 'A tap on the shoulder.',
+      title: 'Not a program.', em: 'A tap on the shoulder.',
       text: 'You don’t type anything into anything. HomeSignal quietly watches the links you send and tells you three things: who’s looking, what they love, and who to call first today.',
       ticks: [
         [BellRing, 'Viewing now', 'see who’s on your page right this minute.'],
@@ -124,8 +124,8 @@ export const variants = {
         [MessageCircle, 'One tap to text', 'with the home they just looked at.'],
       ],
     },
-    steps: { kicker: '05 · How it works', title: 'Set up in 10 minutes.', em: 'Pings from day one.' },
-    wl: { kicker: '06 · Invisible to your clients', title: 'They see you.', em: 'Never us.', text: 'Your buyers see your website, your name and your number. The alerts are only on your phone.' },
+    steps: { title: 'Set up in 10 minutes.', em: 'Pings from day one.' },
+    wl: { title: 'They see you.', em: 'Never us.', text: 'Your buyers see your website, your name and your number. The alerts are only on your phone.' },
     final: ['Stop guessing when to call.', 'Let the buyer tell you.'],
   },
 
@@ -138,7 +138,7 @@ export const variants = {
     lede: 'A **magazine-style page** for each home you show — on your own web address, with your name and photo on top. Clients remember you, not the portal. Ready in ten minutes, not ten weeks.',
     cta: 'Reserve my Estatecard', proof: ['No designer needed', 'Looks perfect on phones', 'Cancel anytime'],
     pains: {
-      kicker: '01 · The presentation gap', title: 'You sell premium homes.', em: 'Your links look like classifieds.',
+      title: 'You sell premium homes.', em: 'Your links look like classifieds.',
       text: 'Buyers at this level judge the agent by the experience. Today that experience is a portal page full of ads.',
       items: [
         [Sparkles, 'MLS emails look like 2009.', 'Grey tables, tiny photos, login screens. Not how a $3M home should arrive on a buyer’s phone.'],
@@ -150,7 +150,7 @@ export const variants = {
       ],
     },
     leak: {
-      kicker: '02 · First impressions', title: 'The same $4.8M home.', em: 'Two very different agents.',
+      title: 'The same $4.8M home.', em: 'Two very different agents.',
       bad: ['Sent as a portal link', ['Banner ads and mortgage offers', 'Three other agents’ photos', '“Similar homes” from competitors', 'Your name? Nowhere.'], 'The buyer remembers the portal.'],
       good: ['Sent as your Estatecard', ['Full-screen photos, your note', 'Your name, photo and number on top', 'Only your other homes below', 'On homes.yourname.com'], 'The buyer remembers you.'],
       meters: [
@@ -160,9 +160,9 @@ export const variants = {
         ['Looks on a phone', 'MLS email: cramped', 'Estatecard: magazine', 20, 100],
       ],
     },
-    demo: { kicker: '03 · See a sample Estatecard', title: 'This is what lands', em: 'on your buyer’s phone.', text: 'Full-screen photos, the neighborhood map, your personal note and your other homes. Click around — the agent’s view is on the right.' },
+    demo: { title: 'This is what lands', em: 'on your buyer’s phone.', text: 'Full-screen photos, the neighborhood map, your personal note and your other homes. Click around — the agent’s view is on the right.' },
     leads: {
-      kicker: '04 · Bonus: you see who’s interested', title: 'Beautiful outside.', em: 'Quietly smart inside.',
+      title: 'Beautiful outside.', em: 'Quietly smart inside.',
       text: 'Nothing to manage. When someone opens your page, you get a simple card on your phone: who it is, which homes they looked at, and whether now is a good time to call.',
       ticks: [
         [Eye, 'Who opened your page', 'and which homes caught their eye.'],
@@ -171,8 +171,8 @@ export const variants = {
         [Phone, 'Call or text in one tap', 'right from the card.'],
       ],
     },
-    steps: { kicker: '05 · How it works', title: 'Luxury presentation.', em: 'Zero design work.' },
-    wl: { kicker: '06 · Your brand only', title: 'Your name on the door.', em: 'Ours nowhere.', text: 'Estatecard never appears in the address, the page or the footer. It looks like you hired a design studio.' },
+    steps: { title: 'Luxury presentation.', em: 'Zero design work.' },
+    wl: { title: 'Your name on the door.', em: 'Ours nowhere.', text: 'Estatecard never appears in the address, the page or the footer. It looks like you hired a design studio.' },
     final: ['Make every home', 'look like your best listing.'],
   },
 
@@ -185,7 +185,7 @@ export const variants = {
     lede: 'Photos, map, price and your notes — in **one link your buyer scrolls on their phone**. No apps, no logins, no portal ads. Takes 30 seconds, and your phone tells you which homes they opened.',
     cta: 'Get my link', proof: ['30 seconds per home', 'No app, no login for clients', 'Cancel anytime'],
     pains: {
-      kicker: '01 · What sending homes looks like today', title: 'Five apps, twenty links,', em: 'one confused buyer.',
+      title: 'Five apps, twenty links,', em: 'one confused buyer.',
       text: 'Screenshots in iMessage, PDFs in email, Zillow links in WhatsApp. Buyers lose track — and so do you.',
       items: [
         [Link2, 'Twenty links in a text thread.', 'Buyers scroll up looking for “the one with the pool”. Half the links are already off-market.'],
@@ -197,7 +197,7 @@ export const variants = {
       ],
     },
     leak: {
-      kicker: '02 · Same five homes', title: 'Sent the old way.', em: 'Sent the Linkhaus way.',
+      title: 'Sent the old way.', em: 'Sent the Linkhaus way.',
       bad: ['Old way', ['3 Zillow links, 1 PDF, 1 screenshot', 'Ads and other agents on each', 'Buyer loses track by Thursday', 'You don’t know what they opened'], 'Messy for them. Blind for you.'],
       good: ['Linkhaus', ['One link: homes.yourname.com', 'All five homes, swipe between them', 'Map, photos, your notes on each', 'Your phone: “Opened 3 of 5”'], 'Simple for them. Clear for you.'],
       meters: [
@@ -207,9 +207,9 @@ export const variants = {
         ['Know what they opened', 'Old way: no', 'Linkhaus: yes', 4, 100],
       ],
     },
-    demo: { kicker: '03 · Open a sample link', title: 'One link.', em: 'Every home inside.', text: 'Tap through the homes below like your buyer would — photos, map, notes. The panel on the right is what the agent sees.' },
+    demo: { title: 'One link.', em: 'Every home inside.', text: 'Tap through the homes below like your buyer would — photos, map, notes. The panel on the right is what the agent sees.' },
     leads: {
-      kicker: '04 · Also: it remembers for you', title: 'No spreadsheets.', em: 'No new program to learn.',
+      title: 'No spreadsheets.', em: 'No new program to learn.',
       text: 'Linkhaus keeps a simple list of everyone you sent homes to and what they opened. You don’t type anything — it fills itself in from your links.',
       ticks: [
         [Eye, 'Opened 3 of 5', 'see exactly which homes they clicked.'],
@@ -218,8 +218,8 @@ export const variants = {
         [Share2, 'Works where you text', 'iMessage, WhatsApp, email, Instagram.'],
       ],
     },
-    steps: { kicker: '05 · How it works', title: 'Add a home in 30 seconds.', em: 'Share it in one.' },
-    wl: { kicker: '06 · It’s your link', title: 'Your address.', em: 'Your name. Not ours.', text: 'Buyers see homes.yourname.com — never Linkhaus.' },
+    steps: { title: 'Add a home in 30 seconds.', em: 'Share it in one.' },
+    wl: { title: 'Your address.', em: 'Your name. Not ours.', text: 'Buyers see homes.yourname.com — never Linkhaus.' },
     final: ['One link.', 'Every home. All yours.'],
   },
 }

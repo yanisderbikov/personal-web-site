@@ -124,7 +124,6 @@ function LeadCard({ lead, compact, live }) {
 function Head({ s, left, dark }) {
   return (
     <div className={`kf-head ${left ? 'is-left' : ''}`} data-reveal>
-      <p className="kf-kicker">{s.kicker}</p>
       <h2>{s.title}<br /><em>{s.em}</em></h2>
       {s.text && <p>{s.text}</p>}
     </div>
@@ -491,8 +490,6 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
         <section className="kf-section" id="pricing">
           <div className="kf-wrap kf-price-grid">
             <div className="kf-price-card" data-reveal>
-              <p className="kf-kicker">07 · Pricing</p>
-              <p className="kf-price-tag">Founding agent · early access</p>
               <div className="kf-price"><span>$</span>{PRICE}<small>/month</small></div>
               <p className="kf-price-sub">One plan. Everything included. Less than one lunch with a client.</p>
               <ul>
@@ -511,7 +508,7 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
         {/* FAQ */}
         <section className="kf-section kf-sand">
           <div className="kf-wrap kf-faq-grid">
-            <Head s={{ kicker: '08 · Questions', title: 'Good questions', em: 'agents ask.' }} left />
+            <Head s={{ title: 'Good questions', em: 'agents ask.' }} left />
             <div className="kf-faq">
               {faqs.map(([q, a], i) => (
                 <div className={`kf-faq-item ${faq === i ? 'is-open' : ''}`} key={q}>
