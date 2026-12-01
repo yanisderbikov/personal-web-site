@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight, ArrowUpRight, Bath, BedDouble, Bell, CalendarCheck, Check, ChevronDown,
-  Ellipsis, Eye, Flame, Heart, Lock, Mail, MapPin, MessageCircle, Phone, QrCode, Ruler,
+  ArrowRight, ArrowUpRight, Bath, BedDouble, Bell, CalendarCheck, CalendarDays, Check, ChevronDown, RotateCcw, TriangleAlert, Pencil, TrendingDown,
+  Ellipsis, Eye, Heart, Lock, Mail, MapPin, MessageCircle, Phone, QrCode, Ruler,
   Send, Share2, ShieldCheck, UserX, X, Zap,
 } from 'lucide-react'
 import { variants, variantSteps, sharedCopy, PRICE } from './agentVariants'
@@ -161,7 +161,8 @@ function Demo({ v }) {
   }
 
   const viewedCount = new Set(views.map((x) => x.i)).size
-  const score = Math.min(97, 52 + viewedCount * 8 + (saved ? 7 : 0) + (asked ? 12 : 0))
+  const booked = asked && asked !== 'pick'
+  const score = Math.min(97, 52 + viewedCount * 8 + (saved ? 7 : 0) + (booked ? 12 : 0))
   const d = 0.012
   const map = `https://www.openstreetmap.org/export/embed.html?bbox=${l.lon - d},${l.lat - d * 0.7},${l.lon + d},${l.lat + d * 0.7}&layer=mapnik&marker=${l.lat},${l.lon}`
 
@@ -204,9 +205,20 @@ function Demo({ v }) {
               </div>
               <p className="kf-site-desc">{l.desc}</p>
               <p className="kf-site-note">“I walked this one Tuesday — the light in the living room at 5pm is unreal. Happy to show you this week.” <span>— Sarah</span></p>
-              <button className={`kf-site-cta ${asked ? 'is-done' : ''}`} onClick={() => { setAsked(true); goal('demo_click', { variant: v.id, action: 'showing' }) }}>
-                {asked ? <><Check size={16} /> Sarah will text you within the hour</> : <><CalendarCheck size={16} /> Schedule a private showing</>}
-              </button>
+              {asked === 'pick' ? (
+                <div className="kf-site-slots">
+                  <p>Sarah’s free times</p>
+                  <div>
+                    {['Sat 10:00 AM', 'Sat 11:00 AM', 'Sat 3:30 PM'].map((t) => (
+                      <button key={t} onClick={() => { setAsked(t); goal('demo_click', { variant: v.id, action: 'showing' }) }}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <button className={`kf-site-cta ${asked ? 'is-done' : ''}`} onClick={() => !asked && setAsked('pick')}>
+                  {asked ? <><Check size={16} /> Booked · {asked} · invite sent</> : <><CalendarCheck size={16} /> Book a private showing</>}
+                </button>
+              )}
             </div>
             <div className="kf-map">
               <iframe title={`Map of ${l.address}`} src={map} loading="lazy" />
@@ -235,16 +247,263 @@ function Demo({ v }) {
         <p className="kf-agent-view-label">Meanwhile, on Sarah’s phone</p>
         <LeadCard live lead={{
           name: 'You (demo visitor)', photo: u('1500648767791-00dcc994a43e', 200), active: 'Viewing now',
-          score, grade: score >= 75 ? 'Excellent' : 'Good', badge: asked ? 'Wants a showing' : viewedCount > 2 ? 'Actively shopping' : 'New buyer',
+          score, grade: score >= 75 ? 'Excellent' : 'Good', badge: booked ? 'Booked a showing' : viewedCount > 2 ? 'Actively shopping' : 'New buyer',
           tags: [`${viewedCount} home${viewedCount > 1 ? 's' : ''} viewed`, saved ? 'Saved a home' : 'Miami'],
         }} />
         <ul className="kf-feed">
-          {asked && <li className="is-hot"><Flame size={14} /> Requested a showing · <b>{l.name}</b></li>}
+          {booked && <li className="is-hot"><CalendarCheck size={14} /> Booked a showing · <b>{asked}</b> · in your Google Calendar</li>}
           {saved && <li><Heart size={14} /> Saved · <b>{l.name}</b></li>}
           {views.map((x, i) => <li key={i}><Eye size={14} /> Viewed <b>{listings[x.i].name}</b> · {x.t}</li>)}
         </ul>
-        <p className="kf-agent-view-hint">Click other homes, photos, the heart or “Schedule” — watch the score move. Sarah typed none of this.</p>
+        <p className="kf-agent-view-hint">Click other homes, photos, the heart or “Book a showing” — watch the score move. Sarah typed none of this.</p>
       </aside>
+    </div>
+  )
+}
+
+/* ---------- self-booked showings ---------- */
+
+const DAYS = ['Thu', 'Fri', 'Sat']
+const H0 = 10, H1 = 18 // calendar shows 10 AM – 6 PM
+const fmt = (h) => `${((Math.floor(h) + 11) % 12) + 1}:${h % 1 ? '30' : '00'} ${h >= 12 ? 'PM' : 'AM'}`
+const hourLabel = (h) => `${((h + 11) % 12) + 1} ${h >= 12 ? 'PM' : 'AM'}`
+
+const calBusy = [
+  { d: 0, h: 10, len: 1, kind: 'show', t: 'Showing · Palm Court Villa', who: 'Emily Carter' },
+  { d: 0, h: 14, len: 1.5, kind: 'busy', t: 'Closing · Ridgewood Ln' },
+  { d: 1, h: 11, len: 1, kind: 'show', t: 'Showing · Casa Blanca', who: 'David Okafor' },
+  { d: 1, h: 14, len: 1, kind: 'show', t: 'Showing · The Bayview', who: 'Mathias Falk' },
+  { d: 2, h: 13, len: 2, kind: 'busy', t: 'Open house · Palm Court Villa' },
+]
+// times Sarah opened for showings; Fri 2 PM is already taken by Mathias
+const calOpen = [
+  { d: 0, h: 12 }, { d: 0, h: 16 }, { d: 1, h: 10 }, { d: 1, h: 14, taken: true },
+  { d: 1, h: 16 }, { d: 2, h: 10 }, { d: 2, h: 11 }, { d: 2, h: 15.5 },
+]
+const calClash = [
+  { d: 0, h: 10, len: 1, kind: 'show', t: 'Showing · Palm Court Villa', who: 'Emily Carter' },
+  { d: 0, h: 14, len: 1.5, kind: 'busy', t: 'Closing · Ridgewood Ln' },
+  { d: 1, h: 11, len: 1, kind: 'show', t: 'Showing · Casa Blanca', who: 'Mathias Falk' },
+  { d: 2, h: 11, len: 1, kind: 'clash', lane: 0, t: 'The Bayview', who: 'Emily Carter' },
+  { d: 2, h: 11, len: 1, kind: 'clash', lane: 1, t: 'Casa Blanca', who: 'David Okafor' },
+  { d: 2, h: 13, len: 2, kind: 'busy', lane: 0, t: 'Open house · Palm Court Villa' },
+  { d: 2, h: 14, len: 1, kind: 'clash', lane: 1, t: 'The Glass House', who: 'Mathias Falk' },
+]
+const thread = [
+  ['Emily Carter', 'Can you do Saturday at 11 for The Bayview?', 'Yes, perfect!'],
+  ['David Okafor', 'Does Saturday 11 work for Casa Blanca?', 'Works — see you there'],
+  ['Mathias Falk', 'How about Sat afternoon, around 2?', 'Great, 2 it is'],
+]
+
+function Calendar({ events, open, mine }) {
+  return (
+    <div className="kf-cal">
+      <div className="kf-cal-head"><span />{DAYS.map((d, i) => <b key={d}>{d} <small>{12 + i}</small></b>)}</div>
+      <div className="kf-cal-body" style={{ '--rows': H1 - H0 }}>
+        <div className="kf-cal-times">{Array.from({ length: H1 - H0 }, (_, i) => <span key={i}>{hourLabel(H0 + i)}</span>)}</div>
+        {DAYS.map((d, di) => (
+          <div className="kf-cal-col" key={d}>
+            {open.filter((o) => o.d === di && !o.taken).map((o) => (
+              <div key={'o' + o.h} className="kf-ev is-open" style={{ top: `${((o.h - H0) / (H1 - H0)) * 100}%`, height: `${100 / (H1 - H0)}%` }}>Open for showings</div>
+            ))}
+            {events.filter((e) => e.d === di).map((e, i) => (
+              <div
+                key={i}
+                className={`kf-ev is-${e.kind} ${e.lane !== undefined ? 'has-lane' : ''} ${e === mine ? 'is-new' : ''}`}
+                style={{ top: `${((e.h - H0) / (H1 - H0)) * 100}%`, height: `${(e.len / (H1 - H0)) * 100}%`, '--lane': e.lane || 0 }}
+              >
+                <b>{e.kind === 'clash' && <TriangleAlert size={11} />}{e.t}</b>
+                {e.who && <span>{fmt(e.h)} · {e.who}</span>}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Showings({ v }) {
+  const [mode, setMode] = useState('with')
+  const [booked, setBooked] = useState(null)
+  const mine = booked && { d: booked.d, h: booked.h, len: 1, kind: 'new', t: 'Showing · The Bayview', who: 'You' }
+  const events = mode === 'old' ? calClash : mine ? [...calBusy, mine] : calBusy
+  const open = mode === 'old' ? [] : calOpen.filter((o) => o !== booked)
+
+  const pick = (o) => { setBooked(o); goal('demo_click', { variant: v.id, action: 'book_slot' }) }
+
+  return (
+    <div className="kf-book" data-reveal>
+      <div className="kf-book-toggle" role="tablist" aria-label="Compare">
+        <button role="tab" aria-selected={mode === 'old'} className={mode === 'old' ? 'is-on' : ''} onClick={() => setMode('old')}>Old way: texting times</button>
+        <button role="tab" aria-selected={mode === 'with'} className={mode === 'with' ? 'is-on' : ''} onClick={() => setMode('with')}>With {v.name}</button>
+      </div>
+
+      <div className="kf-book-grid">
+        <div className="kf-book-buyer">
+          {mode === 'old' ? (
+            <>
+              <p className="kf-book-label">Sarah’s texts this week</p>
+              <div className="kf-thread">
+                {thread.map(([who, ask, yes]) => (
+                  <div key={who} className="kf-thread-chat">
+                    <small>To {who}</small>
+                    <p className="is-out">{ask}</p>
+                    <p className="is-in">{yes}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="kf-book-bad"><TriangleAlert size={15} /> Three yeses. Two of them for Saturday at 11 — and one on top of the open house.</p>
+            </>
+          ) : (
+            <>
+              <p className="kf-book-label">Your buyer, on the home’s page</p>
+              <div className="kf-picker">
+                <div className="kf-picker-home">
+                  <img src={u(listings[0].photos[0], 300)} alt="" />
+                  <span><b>Book a showing</b><small>The Bayview · with Sarah</small></span>
+                </div>
+                {booked ? (
+                  <div className="kf-picker-done">
+                    <CalendarCheck size={26} />
+                    <h4>You’re booked</h4>
+                    <p><b>{DAYS[booked.d]}, Dec {12 + booked.d} · {fmt(booked.h)}</b><br />1430 Bayview Ter with Sarah Mitchell</p>
+                    <span className="kf-picker-chip"><Check size={13} /> Calendar invite sent</span>
+                    <span className="kf-picker-chip"><Bell size={13} /> Reminder 1 hour before</span>
+                    <button onClick={() => setBooked(null)}><RotateCcw size={13} /> Pick another time</button>
+                  </div>
+                ) : (
+                  DAYS.map((d, di) => (
+                    <div className="kf-picker-day" key={d}>
+                      <p>{d}, Dec {12 + di}</p>
+                      <div>
+                        {calOpen.filter((o) => o.d === di).map((o) => (
+                          <button key={o.h} disabled={o.taken} onClick={() => pick(o)}>
+                            {o.taken ? 'Taken' : fmt(o.h)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              {!booked && <p className="kf-book-hint">Pick a time — watch it land in Sarah’s calendar.</p>}
+            </>
+          )}
+        </div>
+
+        <div className="kf-book-agent">
+          <div className="kf-book-cal-bar">
+            <span><CalendarDays size={15} /> Sarah’s Google Calendar</span>
+            <small>{mode === 'old' ? 'Filled in by hand' : `Synced with ${v.name}`}</small>
+          </div>
+          {mode === 'with' && booked && (
+            <div className="kf-book-toast" key={booked.d + '-' + booked.h}>
+              <Bell size={15} />
+              <span><b>New showing booked</b> · You · The Bayview · {DAYS[booked.d]} {fmt(booked.h)}. Added to Google Calendar.</span>
+            </div>
+          )}
+          <Calendar events={events} open={open} mine={mine} />
+          {mode === 'old'
+            ? <p className="kf-book-note is-bad"><TriangleAlert size={15} /> Double-booked at 11 AM, and a showing on top of the open house.</p>
+            : <p className="kf-book-note"><Check size={15} /> No overlaps: a booked time disappears for every other buyer, and busy times are never offered.</p>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- sales / rental funnel ---------- */
+
+// Sample numbers for one agent over 90 days. Stage counts and source rows add up.
+const funnels = {
+  sale: {
+    label: 'Home sales',
+    stages: [
+      ['Opened your homes', 'link clicks, QR scans, Instagram', 412],
+      ['Came back or saved', '2+ visits or saved a home', 168],
+      ['Booked a showing', 'picked a time themselves', 64],
+      ['Showed up', 'reminders sent automatically', 55],
+      ['Made an offer', 'logged in one tap after the showing', 14],
+      ['Earnest money deposited', 'under contract', 6],
+    ],
+    kpis: [['1.5%', 'first click → deposit'], ['86%', 'showed up to a booked showing'], ['23 days', 'first click → deposit, average'], ['$14.2M', 'under contract this quarter']],
+    tip: 'Follow up the same day as the showing — that’s when buyers decide whether to make an offer.',
+    sources: [['Texts & email', 156, 26, 3], ['Instagram bio', 148, 18, 1], ['Yard-sign QR', 64, 14, 2], ['Open house sign-ins', 44, 6, 0]],
+  },
+  rent: {
+    label: 'Rentals',
+    stages: [
+      ['Inquiries', 'opened a listing or messaged you', 690],
+      ['Came back or saved', '2+ visits or saved a unit', 274],
+      ['Booked a showing', 'picked a time themselves', 142],
+      ['Showed up', 'reminders sent automatically', 118],
+      ['Applied', 'application submitted', 46],
+      ['Deposit paid', 'security deposit, lease to sign', 21],
+    ],
+    kpis: [['3.0%', 'inquiry → deposit'], ['83%', 'showed up to a booked showing'], ['9 days', 'inquiry → deposit, average'], ['21 units', 'rented this quarter']],
+    tip: 'Send the application link right after the showing — most renters who don’t apply the same day apply somewhere else.',
+    sources: [['Facebook Marketplace', 260, 52, 6], ['Instagram', 210, 38, 5], ['Texts & referrals', 130, 26, 5], ['Yard-sign QR', 90, 26, 5]],
+  },
+}
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0)
+
+function Funnel({ v }) {
+  const [mode, setMode] = useState('sale')
+  const f = funnels[mode]
+  const top = f.stages[0][2]
+  const steps = f.stages.slice(1).map((st, i) => pct(st[2], f.stages[i][2]))
+  const worst = steps.indexOf(Math.min(...steps)) + 1 // index of the stage people fail to reach
+
+  const choose = (m) => { setMode(m); goal('demo_click', { variant: v.id, action: 'funnel_' + m }) }
+
+  return (
+    <div className="kf-funnel" data-reveal>
+      <div className="kf-funnel-bar">
+        <div className="kf-book-toggle is-light" role="tablist" aria-label="Funnel type">
+          {Object.entries(funnels).map(([k, x]) => (
+            <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'is-on' : ''} onClick={() => choose(k)}>{x.label}</button>
+          ))}
+        </div>
+        <span className="kf-funnel-period">Sarah Mitchell · last 90 days</span>
+      </div>
+
+      <div className="kf-funnel-grid">
+        <div className="kf-funnel-card">
+          <ol className="kf-funnel-steps" key={mode}>
+            {f.stages.map(([name, hint, n], i) => (
+              <li key={name} className={i === worst ? 'is-worst' : ''} style={{ '--i': i }}>
+                <div className="kf-funnel-name"><b>{name}</b><small>{hint}</small></div>
+                <div className="kf-funnel-track"><i style={{ '--w': `${Math.max(12, (n / top) * 100)}%` }}><span>{n.toLocaleString('en-US')}</span></i></div>
+                <div className="kf-funnel-conv">{i === 0 ? <small>100%</small> : <><b>{steps[i - 1]}%</b><small>of previous</small></>}</div>
+              </li>
+            ))}
+          </ol>
+          <div className="kf-funnel-edit"><Pencil size={14} /> Your stages, your words — rename them, add “Pre-approved” or “Application fee”, or remove what you don’t use.</div>
+        </div>
+
+        <div className="kf-funnel-side">
+          <div className="kf-funnel-kpis">
+            {f.kpis.map(([n, t]) => <div key={t}><b>{n}</b><span>{t}</span></div>)}
+          </div>
+          <div className="kf-funnel-leak">
+            <p><TrendingDown size={16} /> Biggest drop: <b>{f.stages[worst - 1][0]} → {f.stages[worst][0]}</b> ({steps[worst - 1]}%)</p>
+            <span>{f.tip}</span>
+          </div>
+          <div className="kf-funnel-sources">
+            <p className="kf-funnel-sub">Where deposits come from</p>
+            <table>
+              <thead><tr><th>Source</th><th>Leads</th><th>Showings</th><th>Deposits</th></tr></thead>
+              <tbody>
+                {f.sources.map(([src, a, b, c]) => (
+                  <tr key={src}><td>{src}</td><td>{a}</td><td>{b}</td><td><b>{c}</b> <small>{pct(c, a)}%</small></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p className="kf-demo-foot">Sample numbers for illustration.</p>
     </div>
   )
 }
@@ -342,6 +601,8 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
           <nav aria-label="Main">
             <a href="#problem">Why agents switch</a>
             <a href="#demo">Live demo</a>
+            <a href="#showings">Showings</a>
+            <a href="#funnel">Your numbers</a>
             <a href="#leads">How you’ll know</a>
             <a href="#pricing">Pricing</a>
           </nav>
@@ -427,6 +688,27 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
           </div>
         </section>
 
+        {/* SHOWINGS */}
+        <section className="kf-section kf-dark" id="showings">
+          <div className="kf-wrap">
+            <Head s={v.showings} />
+            <Showings v={v} />
+            <ol className="kf-book-steps">
+              {sharedCopy.showingSteps.map(([Icon, b, t], i) => (
+                <li key={b} data-reveal style={{ '--d': `${i * 60}ms` }}><Icon size={20} strokeWidth={1.6} /><b>{b}</b><span>{t}</span></li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* FUNNEL */}
+        <section className="kf-section" id="funnel">
+          <div className="kf-wrap">
+            <Head s={v.funnel} />
+            <Funnel v={v} />
+          </div>
+        </section>
+
         {/* WHO'S INTERESTED (no "CRM" talk) */}
         <section className="kf-section kf-sand" id="leads">
           <div className="kf-wrap kf-leads-grid">
@@ -493,7 +775,7 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
               <div className="kf-price"><span>$</span>{PRICE}<small>/month</small></div>
               <p className="kf-price-sub">One plan. Everything included. Less than one lunch with a client.</p>
               <ul>
-                {['Your own website for every home', 'Unlimited homes & links', 'See who opened what, and when', 'Phone alerts when buyers come back', 'Your brand only — zero trace of us', 'Nothing to learn, cancel anytime'].map((f) => <li key={f}><Check size={16} /> {f}</li>)}
+                {['Your own website for every home', 'Unlimited homes & links', 'See who opened what, and when', 'Phone alerts when buyers come back', 'Buyers book showings, synced to Google Calendar', 'Sales & rental funnel with conversion at every step', 'Your brand only — zero trace of us', 'Nothing to learn, cancel anytime'].map((f) => <li key={f}><Check size={16} /> {f}</li>)}
               </ul>
               <p className="kf-price-math"><Zap size={15} /> One saved client on a $1M sale ≈ $25,000+ in commission. That’s 40+ years of {v.name}.</p>
             </div>

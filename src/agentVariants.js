@@ -1,5 +1,5 @@
 import {
-  Bell, BellRing, Building2, Clock, Crown, Download, Eye, EyeOff, FileSignature,
+  Bell, BellRing, Building2, CalendarCheck, CalendarPlus, Clock, MousePointerClick, Crown, Download, Eye, EyeOff, FileSignature,
   Flame, Gem, Globe, Hourglass, Image, Link2, MessageCircle, Palette, Phone, Share2, ShieldCheck,
   Smartphone, Sparkles, Timer, UserX, Zap,
 } from 'lucide-react'
@@ -17,6 +17,7 @@ const shared = {
     ['Your own web address', 0, 0, 2],
     ['Shows your other homes, not competitors’', 0, 1, 2],
     ['Tells you who opened what — and when', 0, 1, 2],
+    ['Buyers book showings in your free times', 0, 1, 2],
     ['Stays yours if you switch brokerages', 0, 0, 2],
     ['Time to set up', 'Instant', 'Weeks', '10 minutes'],
     ['Cost', 'Free (you pay in clients)', 'Varies', `$${price}/mo`],
@@ -25,11 +26,21 @@ const shared = {
     `Is this another complicated program I have to learn?`,
     `No. There is nothing to fill in and nothing to set up. You send links like you do today — ${name} builds your list of interested buyers on its own and tells you on your phone who to call.`,
   ],
+  showingSteps: [
+    [CalendarPlus, 'You mark your free times', 'or we read them from your Google Calendar.'],
+    [MousePointerClick, 'The buyer picks one', 'right on the home’s page. No calls, no texts.'],
+    [BellRing, 'You both get a notification', 'with the home, the address and the time.'],
+    [CalendarCheck, 'It’s in both calendars', 'your Google Calendar and the buyer’s.'],
+    [ShieldCheck, 'No overlaps', 'once a time is booked, nobody else can take it.'],
+  ],
   faqs: (name, price) => [
     ['Will my clients ever see your brand?', `No. Pages live on your web address and carry your name, photo, colors and phone number. No “powered by”, no app to download, no login for your clients.`],
     ['Do I need my own website address?', 'Use one you already own — we connect it — or we help you get one like homes.yourname.com during setup.'],
     ['Can I share homes that aren’t my listings?', 'Yes — present any home you’re working on with a buyer. We help you stay within your MLS display rules.'],
     ['When do I pay?', `Reserving a spot is free. You pay $${price}/month only once your site is live, and you can cancel anytime.`],
+    ['Does it work with my calendar?', 'Yes — with Google Calendar. Times you’re busy there are blocked automatically, and every booked showing lands in it with the home, the address and the buyer’s contact. Buyers get a regular calendar invite.'],
+    ['What if two buyers want the same time?', 'Only one gets it. The moment a time is booked it disappears for every other buyer, so you’re never double-booked.'],
+    ['Does it work for rentals?', 'Yes. Switch your funnel to rentals and it tracks inquiries, showings, applications and deposits instead of offers and earnest money. You can rename, add or remove any stage.'],
     ['What if I switch brokerages?', 'Nothing changes for your clients. The address, the pages and your client history are yours, not your brokerage’s.'],
   ],
 }
@@ -42,7 +53,7 @@ export const variants = {
     metaDesc: 'Send every home from your own website. No portal ads, no competing agents — and your phone tells you who looked. $50/month.',
     h1: ['Send a link that keeps the client ', 'yours.'],
     lede: 'Every home you share opens on **your own website** — your photo, your homes, your number. No portal ads. No competing agents. And your phone tells you who looked, what they loved, and when to call.',
-    cta: 'Claim a founding spot', proof: ['Live in 10 minutes', 'Nothing to learn', 'Cancel anytime'],
+    cta: 'Claim a founding spot', proof: ['Buyers book showings themselves', 'Live in 10 minutes', 'Nothing to learn', 'Cancel anytime'],
     pains: {
       title: 'You find the home.', em: 'Someone else gets the client.',
       text: 'Agents don’t lose buyers because they’re bad at their job. They lose them in the gap between sending a link and making the next call.',
@@ -67,6 +78,8 @@ export const variants = {
       ],
     },
     demo: { title: 'This is what your client sees.', em: 'And this is what you see.', text: 'Photos, location, your personal note and your other homes — in one link on your own website. Every click shows up on your phone.' },
+    showings: { title: 'Buyers book showings themselves.', em: 'No back-and-forth. No overlaps.', text: 'Mark the times you’re free. Your buyer picks one right on the home’s page. You both get a notification, the showing lands in your Google Calendar and in theirs — and a taken time disappears for everyone else.' },
+    funnel: { title: 'Every client, every step.', em: 'See exactly where deals stall.', text: 'Sales or rentals — every step is counted for you: who opened your homes, who booked, who actually showed up, who put down a deposit. Conversion between each step, and which source brings deals, not just clicks.' },
     leads: {
       title: 'You just send links.', em: 'It tells you who to call.',
       text: 'No software to learn, no contacts to type in. Everyone who opens your link shows up on your phone as a card — with the homes they looked at and how interested they are.',
@@ -89,7 +102,7 @@ export const variants = {
     metaDesc: 'Send homes from your own website and get a ping when buyers open, return or save them. Call at the right moment. $50/month.',
     h1: ['Know the moment a buyer is ', 'ready.'],
     lede: 'Send homes from **your own website**. When a buyer opens one, comes back for a third look, or saves it — your phone buzzes. Call while they’re still looking, not a week later.',
-    cta: 'Get early access', proof: ['Works with the texts you already send', 'No app for your clients', 'Cancel anytime'],
+    cta: 'Get early access', proof: ['Buyers book showings themselves', 'Works with the texts you already send', 'No app for your clients', 'Cancel anytime'],
     pains: {
       title: 'Most deals aren’t lost.', em: 'They’re called too late.',
       text: 'You send homes, then you wait. Call too early and you’re pushy. Call too late and they’ve toured with someone else.',
@@ -114,6 +127,8 @@ export const variants = {
       ],
     },
     demo: { title: 'Click a home.', em: 'Watch the agent’s phone light up.', text: 'This is a real link from a sample agent. Look around, save a home, ask for a showing — every action appears on the right.' },
+    showings: { title: 'Ready to see it?', em: 'They book it on the spot.', text: 'The moment a buyer gets serious, they pick one of your free times — no “when works for you?” texts. You both get a ping, it’s in your Google Calendar, and two buyers can never land on the same hour.' },
+    funnel: { title: 'From first click to deposit,', em: 'measured on its own.', text: 'Sales or rentals — every step is counted for you: who opened your homes, who booked, who actually showed up, who put down a deposit. Conversion between each step, and which source brings deals, not just clicks.' },
     leads: {
       title: 'Not a program.', em: 'A tap on the shoulder.',
       text: 'You don’t type anything into anything. HomeSignal quietly watches the links you send and tells you three things: who’s looking, what they love, and who to call first today.',
@@ -136,7 +151,7 @@ export const variants = {
     metaDesc: 'Magazine-style pages for every home, on your own web address, with your name on top. Look like a top-1% agent. $50/month.',
     h1: ['Present every home like a ', 'top-1% agent.'],
     lede: 'A **magazine-style page** for each home you show — on your own web address, with your name and photo on top. Clients remember you, not the portal. Ready in ten minutes, not ten weeks.',
-    cta: 'Reserve my Estatecard', proof: ['No designer needed', 'Looks perfect on phones', 'Cancel anytime'],
+    cta: 'Reserve my Estatecard', proof: ['Buyers book showings themselves', 'No designer needed', 'Looks perfect on phones', 'Cancel anytime'],
     pains: {
       title: 'You sell premium homes.', em: 'Your links look like classifieds.',
       text: 'Buyers at this level judge the agent by the experience. Today that experience is a portal page full of ads.',
@@ -161,6 +176,8 @@ export const variants = {
       ],
     },
     demo: { title: 'This is what lands', em: 'on your buyer’s phone.', text: 'Full-screen photos, the neighborhood map, your personal note and your other homes. Click around — the agent’s view is on the right.' },
+    showings: { title: 'Private showings,', em: 'booked in two taps.', text: 'Your buyer chooses a time you’ve set aside — right on the home’s page. A confirmation for them, a notification for you, the showing in your Google Calendar. Never two clients at the same door.' },
+    funnel: { title: 'Know your numbers', em: 'like a top-1% team.', text: 'Sales or rentals — every step is counted for you: who opened your homes, who booked, who actually showed up, who put down a deposit. Conversion between each step, and which source brings deals, not just clicks.' },
     leads: {
       title: 'Beautiful outside.', em: 'Quietly smart inside.',
       text: 'Nothing to manage. When someone opens your page, you get a simple card on your phone: who it is, which homes they looked at, and whether now is a good time to call.',
@@ -183,7 +200,7 @@ export const variants = {
     metaDesc: 'Replace Zillow links, PDFs and screenshots with one link from your own website. Photos, map, price and your notes. $50/month.',
     h1: ['Stop sending Zillow links. Send ', 'yours.'],
     lede: 'Photos, map, price and your notes — in **one link your buyer scrolls on their phone**. No apps, no logins, no portal ads. Takes 30 seconds, and your phone tells you which homes they opened.',
-    cta: 'Get my link', proof: ['30 seconds per home', 'No app, no login for clients', 'Cancel anytime'],
+    cta: 'Get my link', proof: ['Buyers book showings themselves', '30 seconds per home', 'No app, no login for clients', 'Cancel anytime'],
     pains: {
       title: 'Five apps, twenty links,', em: 'one confused buyer.',
       text: 'Screenshots in iMessage, PDFs in email, Zillow links in WhatsApp. Buyers lose track — and so do you.',
@@ -208,6 +225,8 @@ export const variants = {
       ],
     },
     demo: { title: 'One link.', em: 'Every home inside.', text: 'Tap through the homes below like your buyer would — photos, map, notes. The panel on the right is what the agent sees.' },
+    showings: { title: 'No more “does 3pm work?”', em: 'They pick. It’s in both calendars.', text: 'Every home in your link has a “Book a showing” button with your free times. The buyer taps one, you both get a notification, it shows up in your Google Calendar — and nobody else can book the same time.' },
+    funnel: { title: 'One link in.', em: 'Your whole funnel out.', text: 'Sales or rentals — every step is counted for you: who opened your homes, who booked, who actually showed up, who put down a deposit. Conversion between each step, and which source brings deals, not just clicks.' },
     leads: {
       title: 'No spreadsheets.', em: 'No new program to learn.',
       text: 'Linkhaus keeps a simple list of everyone you sent homes to and what they opened. You don’t type anything — it fills itself in from your links.',
