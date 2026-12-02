@@ -2,6 +2,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, ArrowRight, Mail, PenTool, Code2, Rocket, Check } from 'lucide-react'
 import ExperiencePage from './ExperiencePage'
+import AgentsPage, { variants } from './AgentsPage'
 import './styles.css'
 import './landing.css'
 
@@ -107,9 +108,17 @@ function StudioLanding() {
   )
 }
 
-const isExperience = /^\/experience\/?$/.test(window.location.pathname)
-document.title = isExperience ? 'Experience — Ian Derbikov' : 'Ian Derbikov — Design. Develop. Deploy.'
-document.querySelector('meta[name="description"]')?.setAttribute('content', isExperience ? 'Experience, projects, and engineering background of Ian Derbikov.' : 'Design. Develop. Deploy. Custom software built directly with Ian Derbikov. Email your idea for a free MVP prototype in 3 days.')
+const path = window.location.pathname
+const isExperience = /^\/experience\/?$/.test(path)
+const agentsMatch = path.match(/^\/agents(?:\/([a-z]+))?\/?$/)
+const agentVariant = agentsMatch && variants[agentsMatch[1] || 'keyfolio'] ? (agentsMatch[1] || 'keyfolio') : null
+const meta = agentVariant
+  ? [variants[agentVariant].metaTitle, variants[agentVariant].metaDesc]
+  : isExperience
+    ? ['Experience — Ian Derbikov', 'Experience, projects, and engineering background of Ian Derbikov.']
+    : ['Ian Derbikov — Design. Develop. Deploy.', 'Design. Develop. Deploy. Custom software built directly with Ian Derbikov. Email your idea for a free MVP prototype in 3 days.']
+document.title = meta[0]
+document.querySelector('meta[name="description"]')?.setAttribute('content', meta[1])
 createRoot(document.getElementById('root')).render(
-  <React.StrictMode>{isExperience ? <ExperiencePage /> : <StudioLanding />}</React.StrictMode>
+  <React.StrictMode>{agentVariant ? <AgentsPage variant={agentVariant} /> : isExperience ? <ExperiencePage /> : <StudioLanding />}</React.StrictMode>
 )
