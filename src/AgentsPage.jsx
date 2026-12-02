@@ -413,97 +413,173 @@ function Showings({ v }) {
   )
 }
 
-/* ---------- sales / rental funnel ---------- */
+/* ---------- sales / rental funnel (interactive) ---------- */
 
-// Sample numbers for one agent over 90 days. Stage counts and source rows add up.
+// Sample monthly funnel for one agent. Every number in the section is computed from
+// the monthly leads and the step conversions, so the sliders and the goal stay in sync.
 const funnels = {
   sale: {
-    label: 'Home sales',
+    label: 'Home sales', leads: 140, leadMax: 1000, goalMax: 12,
+    perDeal: 25000, perDealNote: 'at ~$25k average commission',
     stages: [
-      ['Opened your homes', 'link clicks, QR scans, Instagram', 412],
-      ['Came back or saved', '2+ visits or saved a home', 168],
-      ['Booked a showing', 'picked a time themselves', 64],
-      ['Showed up', 'reminders sent automatically', 55],
-      ['Made an offer', 'logged in one tap after the showing', 14],
-      ['Earnest money deposited', 'under contract', 6],
+      ['Opened your homes', 'link clicks, QR scans, Instagram'],
+      ['Came back or saved', '2+ visits or saved a home', 41],
+      ['Booked a showing', 'picked a time themselves', 38],
+      ['Showed up', 'reminders sent automatically', 86],
+      ['Made an offer', 'logged in one tap after the showing', 25],
+      ['Earnest money deposited', 'under contract', 43],
     ],
-    kpis: [['1.5%', 'first click → deposit'], ['86%', 'showed up to a booked showing'], ['23 days', 'first click → deposit, average'], ['$14.2M', 'under contract this quarter']],
-    tip: 'Follow up the same day as the showing — that’s when buyers decide whether to make an offer.',
-    sources: [['Texts & email', 156, 26, 3], ['Instagram bio', 148, 18, 1], ['Yard-sign QR', 64, 14, 2], ['Open house sign-ins', 44, 6, 0]],
+    tips: [
+      '',
+      'Send fewer, better-matched homes with a personal note — buyers come back to homes picked for them.',
+      'Put “Book a showing” on every home — buyers book when it takes two taps, not a phone call.',
+      'Reminders the day before and an hour before cut no-shows.',
+      'Follow up the same day as the showing — that’s when buyers decide whether to make an offer.',
+      'Line up the buyer’s lender before the offer — deals fall apart on financing, not on the house.',
+    ],
+    // share of leads, showings and deposits each source brings
+    sources: [['Texts & email', 0.38, 0.41, 0.5], ['Instagram bio', 0.36, 0.28, 0.17], ['Yard-sign QR', 0.155, 0.22, 0.33], ['Open house sign-ins', 0.105, 0.09, 0]],
   },
   rent: {
-    label: 'Rentals',
+    label: 'Rentals', leads: 230, leadMax: 2000, goalMax: 30,
+    perDeal: 2500, perDealNote: 'at ~$2.5k average fee',
     stages: [
-      ['Inquiries', 'opened a listing or messaged you', 690],
-      ['Came back or saved', '2+ visits or saved a unit', 274],
-      ['Booked a showing', 'picked a time themselves', 142],
-      ['Showed up', 'reminders sent automatically', 118],
-      ['Applied', 'application submitted', 46],
-      ['Deposit paid', 'security deposit, lease to sign', 21],
+      ['Inquiries', 'opened a listing or messaged you'],
+      ['Came back or saved', '2+ visits or saved a unit', 40],
+      ['Booked a showing', 'picked a time themselves', 52],
+      ['Showed up', 'reminders sent automatically', 83],
+      ['Applied', 'application submitted', 39],
+      ['Deposit paid', 'security deposit, lease to sign', 46],
     ],
-    kpis: [['3.0%', 'inquiry → deposit'], ['83%', 'showed up to a booked showing'], ['9 days', 'inquiry → deposit, average'], ['21 units', 'rented this quarter']],
-    tip: 'Send the application link right after the showing — most renters who don’t apply the same day apply somewhere else.',
-    sources: [['Facebook Marketplace', 260, 52, 6], ['Instagram', 210, 38, 5], ['Texts & referrals', 130, 26, 5], ['Yard-sign QR', 90, 26, 5]],
+    tips: [
+      '',
+      'Answer within minutes — renters message several listings at once.',
+      'Let renters book a showing right from the listing; nobody waits for a call back.',
+      'Reminders the day before and an hour before cut no-shows.',
+      'Send the application link right after the showing — renters who don’t apply the same day apply elsewhere.',
+      'Make the deposit payable online the same day the application is approved.',
+    ],
+    sources: [['Facebook Marketplace', 0.38, 0.37, 0.29], ['Instagram', 0.3, 0.27, 0.24], ['Texts & referrals', 0.19, 0.18, 0.24], ['Yard-sign QR', 0.13, 0.18, 0.23]],
   },
 }
-const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0)
+const initFunnel = (k) => ({ leads: funnels[k].leads, conv: funnels[k].stages.slice(1).map((x) => x[2]) })
+const usd = (n) => (n >= 1000 ? `$${Math.round(n / 1000).toLocaleString('en-US')}k` : `$${Math.round(n)}`)
+const num = (n) => (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)).toLocaleString('en-US')
 
 function Funnel({ v }) {
   const [mode, setMode] = useState('sale')
+  const [state, setState] = useState({ sale: initFunnel('sale'), rent: initFunnel('rent') })
+  const tracked = useRef({})
   const f = funnels[mode]
-  const top = f.stages[0][2]
-  const steps = f.stages.slice(1).map((st, i) => pct(st[2], f.stages[i][2]))
-  const worst = steps.indexOf(Math.min(...steps)) + 1 // index of the stage people fail to reach
+  const { leads, conv } = state[mode]
 
-  const choose = (m) => { setMode(m); goal('demo_click', { variant: v.id, action: 'funnel_' + m }) }
+  const counts = [leads]
+  conv.forEach((c, i) => counts.push(counts[i] * (c / 100)))
+  const deposits = counts[counts.length - 1]
+  const rate = conv.reduce((a, c) => a * (c / 100), 1)
+  const worst = conv.indexOf(Math.min(...conv)) // conv[worst] leads into stage worst + 1
+  const lifted = Math.min(95, conv[worst] + 15)
+  const depositsLifted = deposits * (lifted / conv[worst])
+  const leadMax = Math.max(f.leadMax, leads)
+  const goalValue = Math.max(1, Math.round(deposits))
+  const goalMax = Math.max(f.goalMax, goalValue)
+
+  const track = (action) => {
+    if (tracked.current[action]) return
+    tracked.current[action] = true
+    goal('demo_click', { variant: v.id, action })
+  }
+  const update = (patch) => setState((s) => ({ ...s, [mode]: { ...s[mode], ...patch } }))
+  const setConv = (i, val) => update({ conv: conv.map((c, j) => (j === i ? val : c)) })
+  const setGoal = (g) => update({ leads: Math.max(1, Math.ceil(g / rate)) })
 
   return (
     <div className="kf-funnel" data-reveal>
       <div className="kf-funnel-bar">
         <div className="kf-book-toggle is-light" role="tablist" aria-label="Funnel type">
           {Object.entries(funnels).map(([k, x]) => (
-            <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'is-on' : ''} onClick={() => choose(k)}>{x.label}</button>
+            <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'is-on' : ''} onClick={() => { setMode(k); track('funnel_' + k) }}>{x.label}</button>
           ))}
         </div>
-        <span className="kf-funnel-period">Sarah Mitchell · last 90 days</span>
+        <span className="kf-funnel-period">Per month · drag any slider</span>
       </div>
 
       <div className="kf-funnel-grid">
         <div className="kf-funnel-card">
-          <ol className="kf-funnel-steps" key={mode}>
-            {f.stages.map(([name, hint, n], i) => (
-              <li key={name} className={i === worst ? 'is-worst' : ''} style={{ '--i': i }}>
+          <ol className="kf-funnel-steps">
+            {f.stages.map(([name, hint], i) => (
+              <li key={name} className={i === worst + 1 ? 'is-worst' : ''} style={{ '--i': i }}>
                 <div className="kf-funnel-name"><b>{name}</b><small>{hint}</small></div>
-                <div className="kf-funnel-track"><i style={{ '--w': `${Math.max(12, (n / top) * 100)}%` }}><span>{n.toLocaleString('en-US')}</span></i></div>
-                <div className="kf-funnel-conv">{i === 0 ? <small>100%</small> : <><b>{steps[i - 1]}%</b><small>of previous</small></>}</div>
+                <div className="kf-funnel-track"><i style={{ '--w': `${Math.max(12, (counts[i] / leads) * 100)}%` }}><span>{num(counts[i])}</span></i></div>
+                <div className="kf-funnel-conv">
+                  {i === 0 ? <><b>{leads}</b><small>a month</small></> : <><b>{conv[i - 1]}%</b><small>of previous</small></>}
+                </div>
+                <input
+                  className="kf-range"
+                  type="range"
+                  aria-label={i === 0 ? `${name} per month` : `Conversion to ${name}`}
+                  min={i === 0 ? 10 : 1}
+                  max={i === 0 ? leadMax : 100}
+                  step={i === 0 ? 10 : 1}
+                  value={i === 0 ? leads : conv[i - 1]}
+                  onChange={(e) => (i === 0 ? update({ leads: +e.target.value }) : setConv(i - 1, +e.target.value))}
+                  onPointerUp={() => track('funnel_slider')}
+                  style={{ '--p': `${i === 0 ? ((leads - 10) / (leadMax - 10)) * 100 : ((conv[i - 1] - 1) / 99) * 100}%` }}
+                />
               </li>
             ))}
           </ol>
-          <div className="kf-funnel-edit"><Pencil size={14} /> Your stages, your words — rename them, add “Pre-approved” or “Application fee”, or remove what you don’t use.</div>
+          <div className="kf-funnel-foot">
+            <div className="kf-funnel-edit"><Pencil size={14} /> Your stages, your words — rename them, add “Pre-approved” or “Application fee”, or remove what you don’t use.</div>
+            <button className="kf-funnel-reset" onClick={() => setState((s) => ({ ...s, [mode]: initFunnel(mode) }))}><RotateCcw size={13} /> Reset</button>
+          </div>
         </div>
 
         <div className="kf-funnel-side">
+          <div className="kf-goal">
+            <p className="kf-goal-q">How many {mode === 'sale' ? 'deals' : 'rentals'} a month do you want?</p>
+            <div className="kf-goal-n"><b>{goalValue}</b><span>deposits a month</span></div>
+            <input
+              className="kf-range is-dark"
+              type="range" min={1} max={goalMax} value={goalValue}
+              aria-label="Deposits you want per month"
+              onChange={(e) => setGoal(+e.target.value)}
+              onPointerUp={() => track('funnel_goal')}
+              style={{ '--p': `${((goalValue - 1) / (goalMax - 1)) * 100}%` }}
+            />
+            <p className="kf-goal-need">At your current conversion that takes</p>
+            <div className="kf-goal-grid">
+              <div><b>{num(leads)}</b><span>{mode === 'sale' ? 'people opening your homes' : 'inquiries'}</span></div>
+              <div><b>{num(counts[2])}</b><span>booked showings</span></div>
+              <div><b>{usd(deposits * f.perDeal)}</b><span>a month, {f.perDealNote}</span></div>
+            </div>
+          </div>
+
           <div className="kf-funnel-kpis">
-            {f.kpis.map(([n, t]) => <div key={t}><b>{n}</b><span>{t}</span></div>)}
+            <div><b>{Math.round(rate * 1000) / 10}%</b><span>{mode === 'sale' ? 'first click' : 'inquiry'} → deposit</span></div>
+            <div><b>{conv[2]}%</b><span>showed up to a booked showing</span></div>
           </div>
+
           <div className="kf-funnel-leak">
-            <p><TrendingDown size={16} /> Biggest drop: <b>{f.stages[worst - 1][0]} → {f.stages[worst][0]}</b> ({steps[worst - 1]}%)</p>
-            <span>{f.tip}</span>
+            <p><TrendingDown size={16} /> Biggest drop: <b>{f.stages[worst][0]} → {f.stages[worst + 1][0]}</b> ({conv[worst]}%)</p>
+            <span>Lift it to {lifted}% and the same leads bring <b>{num(depositsLifted)}</b> deposits a month instead of {num(deposits)}.</span>
+            <span>{f.tips[worst + 1]}</span>
           </div>
+
           <div className="kf-funnel-sources">
             <p className="kf-funnel-sub">Where deposits come from</p>
             <table>
               <thead><tr><th>Source</th><th>Leads</th><th>Showings</th><th>Deposits</th></tr></thead>
               <tbody>
                 {f.sources.map(([src, a, b, c]) => (
-                  <tr key={src}><td>{src}</td><td>{a}</td><td>{b}</td><td><b>{c}</b> <small>{pct(c, a)}%</small></td></tr>
+                  <tr key={src}><td>{src}</td><td>{num(leads * a)}</td><td>{num(counts[2] * b)}</td><td><b>{num(deposits * c)}</b></td></tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
       </div>
-      <p className="kf-demo-foot">Sample numbers for illustration.</p>
+      <p className="kf-demo-foot">Sample numbers for illustration. Your real numbers fill in on their own from your links and bookings.</p>
     </div>
   )
 }
