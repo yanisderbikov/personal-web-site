@@ -5,7 +5,8 @@ import {
   Send, Share2, ShieldCheck, UserX, X, Zap,
 } from 'lucide-react'
 import { variants, variantSteps, sharedCopy, PRICE } from './agentVariants'
-import { initMetrika, goal } from './analytics'
+import { initMetrika, goal, trackSectionViews } from './analytics'
+import { sendLead } from './leadsApi'
 import './agents.css'
 
 /* ---------- data ---------- */
@@ -489,7 +490,24 @@ function Funnel({ v }) {
     tracked.current[action] = true
     goal('demo_click', { variant: v.id, action })
   }
-  const update = (patch) => setState((s) => ({ ...s, [mode]: { ...s[mode], ...patch } }))
+  const touched = useRef(false)
+  const update = (patch) => { touched.current = true; setState((s) => ({ ...s, [mode]: { ...s[mode], ...patch } })) }
+
+  // Values people set: sent 2 s after they stop moving the sliders, so one drag is one event.
+  useEffect(() => {
+    if (!touched.current) return
+    const t = setTimeout(() => {
+      goal('funnel_set', {
+        variant: v.id,
+        type: mode,
+        leads_per_month: leads,
+        deals_goal: Math.max(1, Math.round(deposits)),
+        overall_conversion: Math.round(rate * 1000) / 10,
+        conversions: Object.fromEntries(f.stages.slice(1).map(([name], i) => [name, conv[i]])),
+      })
+    }, 2000)
+    return () => clearTimeout(t)
+  }, [state, mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const setConv = (i, val) => update({ conv: conv.map((c, j) => (j === i ? val : c)) })
   const setGoal = (g) => update({ leads: Math.max(1, Math.ceil(g / rate)) })
 
@@ -615,39 +633,61 @@ function LeakGraphic({ leak }) {
 /* ---------- signup ---------- */
 
 function Reserve({ v }) {
-  const [form, setForm] = useState({ name: '', email: '', market: '', tool: '' })
-  const [sent, setSent] = useState(false)
+  const [form, setForm] = useState({ name: '', email: '', market: '', tool: '', website: '' })
+  const [status, setStatus] = useState('idle') // idle | sending | sent | error
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const started = useRef(false)
+  const start = () => { if (!started.current) { started.current = true; goal('form_start', { variant: v.id }) } }
 
-  const submit = (e) => {
-    e.preventDefault()
-    goal('form_submit', { variant: v.id })
+  // Fallback when the backend can't be reached: the same details in an email.
+  const mailto = () => {
     const subject = encodeURIComponent(`${v.name} founding spot — $${PRICE}/mo`)
     const body = encodeURIComponent(
       `Hi,\n\nI'd like to reserve a ${v.name} spot at $${PRICE}/month.\n\nName: ${form.name}\nEmail: ${form.email}\nMarket / city: ${form.market}\nHow I send homes to buyers today: ${form.tool || '—'}\n\nThanks!`,
     )
-    window.location.href = `mailto:${OWNER_EMAIL}?subject=${subject}&body=${body}`
-    setSent(true)
+    return `mailto:${OWNER_EMAIL}?subject=${subject}&body=${body}`
+  }
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (status === 'sending') return
+    setStatus('sending')
+    try {
+      await sendLead(form, v.id)
+      goal('form_submit', { variant: v.id })
+      setStatus('sent')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  if (status === 'sent') {
+    return (
+      <div className="kf-form kf-form-done" role="status">
+        <Check size={28} />
+        <h4>You’re on the list</h4>
+        <p>Thanks, {form.name.trim().split(/\s+/)[0]}. We’ll email you at <b>{form.email}</b> within one business day to set up your site. Your ${PRICE}/mo founding price is locked.</p>
+      </div>
+    )
   }
 
   return (
-    <form className="kf-form" onSubmit={submit}>
-      {sent ? (
-        <div className="kf-form-done">
-          <Check size={28} />
-          <h4>Almost there</h4>
-          <p>Your email app opened with your details — hit send and your founding price is locked. Didn’t open? Write to <a href={`mailto:${OWNER_EMAIL}`}>{OWNER_EMAIL}</a>.</p>
-        </div>
-      ) : (
-        <>
-          <label>Full name<input required value={form.name} onChange={set('name')} placeholder="Sarah Mitchell" autoComplete="name" /></label>
-          <label>Work email<input required type="email" value={form.email} onChange={set('email')} placeholder="sarah@yourbrokerage.com" autoComplete="email" /></label>
-          <label>Your market<input required value={form.market} onChange={set('market')} placeholder="Miami, FL" /></label>
-          <label>How do you send homes to buyers today? <em>(optional)</em><input value={form.tool} onChange={set('tool')} placeholder="Zillow links, MLS emails, PDFs…" /></label>
-          <button className="kf-btn kf-btn-gold" type="submit">Reserve my spot <ArrowRight size={18} /></button>
-          <p className="kf-form-note"><ShieldCheck size={14} /> Free to reserve. Billed only when your site is live.</p>
-        </>
+    <form className="kf-form" onSubmit={submit} onFocus={start}>
+      <label>Full name<input required maxLength={200} value={form.name} onChange={set('name')} placeholder="Sarah Mitchell" autoComplete="name" /></label>
+      <label>Work email<input required type="email" maxLength={320} value={form.email} onChange={set('email')} placeholder="sarah@yourbrokerage.com" autoComplete="email" /></label>
+      <label>Your market<input required maxLength={200} value={form.market} onChange={set('market')} placeholder="Miami, FL" /></label>
+      <label>How do you send homes to buyers today? <em>(optional)</em><input maxLength={500} value={form.tool} onChange={set('tool')} placeholder="Zillow links, MLS emails, PDFs…" /></label>
+      {/* honeypot: hidden from people; bots fill it in and the backend drops the request */}
+      <label className="kf-hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
+      <button className="kf-btn kf-btn-gold" type="submit" disabled={status === 'sending'}>
+        {status === 'sending' ? 'Sending…' : <>Reserve my spot <ArrowRight size={18} /></>}
+      </button>
+      {status === 'error' && (
+        <p className="kf-form-error" role="alert">
+          Couldn’t send that — please try again, or <a href={mailto()}>email us your details</a>.
+        </p>
       )}
+      <p className="kf-form-note"><ShieldCheck size={14} /> Free to reserve. Billed only when your site is live.</p>
     </form>
   )
 }
@@ -662,9 +702,10 @@ export default function AgentsPage({ variant = 'keyfolio' }) {
 
   useEffect(() => {
     initMetrika()
+    const stopViews = trackSectionViews(['demo', 'showings', 'funnel', 'pricing'], { variant: v.id })
     const prev = document.body.style.background
     document.body.style.background = getComputedStyle(document.querySelector('.kf')).getPropertyValue('--bg')
-    return () => { document.body.style.background = prev }
+    return () => { stopViews(); document.body.style.background = prev }
   }, [])
 
   const cta = (where) => () => goal('cta_click', { variant: v.id, where })

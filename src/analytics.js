@@ -1,11 +1,15 @@
-// Yandex Metrika for the agent landings: clickmap + webvisor show where people go and click.
-// Set the counter id here or via VITE_YM_ID at build time.
+// Yandex Metrika. The counter id comes from VITE_YM_ID, which is set only in
+// .env.production, so `npm run dev` never tracks. A production build opened on
+// localhost (vite preview) is skipped too.
 export const YM_ID = Number(import.meta.env.VITE_YM_ID || 0)
+
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$|\.(local|localhost|test)$/
+const enabled = () => YM_ID > 0 && typeof window !== 'undefined' && !LOCAL_HOST.test(window.location.hostname)
 
 let started = false
 
 export function initMetrika() {
-  if (started || !YM_ID || typeof window === 'undefined') return
+  if (started || !enabled()) return
   started = true
   window.ym = window.ym || function ym() { (window.ym.a = window.ym.a || []).push(arguments) }
   window.ym.l = Date.now()
@@ -14,14 +18,37 @@ export function initMetrika() {
   s.src = `https://mc.yandex.ru/metrika/tag.js?id=${YM_ID}`
   document.head.appendChild(s)
   window.ym(YM_ID, 'init', {
+    webvisor: true,
     clickmap: true,
     trackLinks: true,
     accurateTrackBounce: true,
-    webvisor: true,
+    ecommerce: 'dataLayer',
+    referrer: document.referrer,
+    url: window.location.href,
   })
 }
 
-// Goals: cta_click, form_submit, demo_click (create them in Metrika as JS goals with the same ids)
+/**
+ * JS goals (create them in Metrika with the same ids):
+ *   view_demo, view_showings, view_funnel, view_pricing — section scrolled into view
+ *   cta_click     — any "Get access" / "Reserve" button
+ *   demo_click    — interaction with the live demo, booking slots or the funnel
+ *   form_start    — first field of the lead form focused
+ *   form_submit   — lead form sent (contact left)
+ *   contact_click — mailto link on the studio pages
+ */
 export function goal(id, params) {
-  if (YM_ID) window.ym?.(YM_ID, 'reachGoal', id, params)
+  if (enabled()) window.ym?.(YM_ID, 'reachGoal', id, params)
+}
+
+// Fires view_<id> once per page load when a section with that id becomes visible.
+export function trackSectionViews(ids, params) {
+  if (!enabled() || !('IntersectionObserver' in window)) return () => {}
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return
+    goal(`view_${en.target.id}`, params)
+    io.unobserve(en.target)
+  }), { threshold: 0.35 })
+  ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el) })
+  return () => io.disconnect()
 }
