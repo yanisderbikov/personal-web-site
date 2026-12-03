@@ -5,6 +5,7 @@ import ExperiencePage from './ExperiencePage'
 import AgentsPage, { variants } from './AgentsPage'
 import './styles.css'
 import './landing.css'
+import { initMetrika, goal } from './analytics'
 
 const email = 'ian@derbikov.com'
 const avatar = 'https://avatars.githubusercontent.com/u/56488301?v=4'
@@ -119,6 +120,12 @@ const meta = agentVariant
     : ['Ian Derbikov — Design. Develop. Deploy.', 'Design. Develop. Deploy. Custom software built directly with Ian Derbikov. Email your idea for a free MVP prototype in 3 days.']
 document.title = meta[0]
 document.querySelector('meta[name="description"]')?.setAttribute('content', meta[1])
+initMetrika()
+// mailto clicks on the studio pages count as a left contact
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="mailto:"]')
+  if (a && !agentVariant) goal('contact_click', { page: path })
+})
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>{agentVariant ? <AgentsPage variant={agentVariant} /> : isExperience ? <ExperiencePage /> : <StudioLanding />}</React.StrictMode>
 )

@@ -439,6 +439,11 @@
 .kf-form-done h4 { font-size: 26px; margin-bottom: 10px; }
 .kf-form-done p { color: var(--ink-2); }
 .kf-form-done a { text-decoration: underline; }
+.kf-form-done b { color: var(--ink); }
+.kf-form .kf-btn:disabled { opacity: .7; cursor: wait; transform: none; }
+.kf-form-error { padding: 12px 14px; border-radius: 8px; background: #fdecea; color: #a1281d; font-size: 14px; }
+.kf-form-error a { text-decoration: underline; font-weight: 600; }
+.kf-hp { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* faq */
 .kf-faq-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 72px; align-items: start; }
